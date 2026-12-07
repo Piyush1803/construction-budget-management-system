@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output and downloaded tools
+/bin/
+/tmp/
+*.exe
+
+# Generated stylesheet (built by `make css` / Dockerfile)
+internal/web/static/css/app.css
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Uploaded attachments in local dev
+/data/

@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: cbms
+          POSTGRES_DB: cbms_test
+          POSTGRES_HOST_AUTH_METHOD: trust # throwaway CI database, no password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cbms -d cbms_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://cbms@localhost:5432/cbms_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: sqlc-dev/setup-sqlc@v5
+        with:
+          sqlc-version: "1.31.1"
+
+      - name: Generated code is up to date
+        run: |
+          go tool templ generate
+          sqlc diff
+          git diff --exit-code -- '*.go'
+
+      - name: Build CSS
+        run: make css
+
+      - name: Vet
+        run: |
+          go vet ./...
+          go tool staticcheck ./...
+
+      - name: Test
+        run: go test -race -count=1 ./...
+
+      - name: Build
+        run: CGO_ENABLED=0 go build -trimpath -o /dev/null ./cmd/app

@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.xlsx binary
+*.pdf binary
+*_templ.go linguist-generated=true
+internal/db/dbgen/** linguist-generated=true
+internal/web/static/js/*.min.js linguist-vendored=true

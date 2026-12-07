@@ -1,0 +1,41 @@
+name: cbms
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: cbms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (copy .env.example)}
+      POSTGRES_DB: cbms
+    ports:
+      - "127.0.0.1:${DB_PORT:-55432}:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cbms -d cbms"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # HTML -> PDF for the Monthly Cost Report (Week 7).
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    ports:
+      - "127.0.0.1:${GOTENBERG_PORT:-3000}:3000"
+
+  # The app itself; `make dev` runs it on the host instead. Start with: docker compose --profile app up
+  app:
+    profiles: ["app"]
+    build: .
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: postgres://cbms:${POSTGRES_PASSWORD}@db:5432/cbms?sslmode=disable
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:
