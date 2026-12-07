@@ -50,7 +50,11 @@ jobs:
           go tool staticcheck ./...
 
       - name: Test
-        run: go test -race -count=1 ./...
+        # Default Actions shell is bash -eo pipefail, so a test failure fails the step.
+        # A skipped test also fails it: every database test must run in CI.
+        run: |
+          go test -race -count=1 -v ./... 2>&1 | tee test.log
+          if grep -- '--- SKIP' test.log; then echo "tests skipped in CI"; exit 1; fi
 
       - name: Build
         run: CGO_ENABLED=0 go build -trimpath -o /dev/null ./cmd/app
