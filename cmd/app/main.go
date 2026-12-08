@@ -15,6 +15,8 @@ import (
 
 	"github.com/piyush1803/construction-budget-management-system/internal/config"
 	"github.com/piyush1803/construction-budget-management-system/internal/db"
+	"github.com/piyush1803/construction-budget-management-system/internal/jobs"
+	"github.com/piyush1803/construction-budget-management-system/internal/notify"
 	"github.com/piyush1803/construction-budget-management-system/internal/web"
 )
 
@@ -55,7 +57,22 @@ func run() error {
 
 	sessionStore := pgxstore.NewWithCleanupInterval(pool, 30*time.Minute)
 	defer sessionStore.StopCleanup()
-	app := web.NewServer(pool, web.Options{SessionStore: sessionStore, SecureCookies: cfg.IsProd(), AttachmentDir: cfg.AttachmentDir})
+	var mailer notify.Mailer = notify.Log{}
+	if cfg.SMTPHost != "" {
+		mailer = notify.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom}
+	} else {
+		slog.Warn("SMTP_HOST is not set: alert emails go to the log")
+	}
+	app := web.NewServer(pool, web.Options{
+		SessionStore: sessionStore, SecureCookies: cfg.IsProd(), AttachmentDir: cfg.AttachmentDir,
+		Mailer: mailer, BaseURL: cfg.BaseURL,
+	})
+
+	// Alerts: evaluated 5 s after the last change to a project, swept
+	// hourly, and emailed in a digest at 08:00 IST.
+	runner := jobs.New(jobs.Work{Evaluate: app.EvaluateProject, Sweep: app.SweepAlerts, Digest: app.SendDigest}, 5*time.Second, time.Hour)
+	app.SetEnqueue(runner.Enqueue)
+	go runner.Run(ctx)
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,

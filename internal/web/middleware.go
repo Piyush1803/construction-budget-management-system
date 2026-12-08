@@ -129,6 +129,10 @@ func (s *Server) requireProject(allowed []auth.Role, h http.HandlerFunc) http.Ha
 			return
 		}
 		h(w, r.WithContext(context.WithValue(r.Context(), projectKey, pa)))
+		// Any change may move the figures the alert rules watch.
+		if r.Method == http.MethodPost {
+			s.queueEvaluation(r.Context(), pa.Project.ID)
+		}
 	})
 }
 

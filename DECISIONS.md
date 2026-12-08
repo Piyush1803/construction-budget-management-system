@@ -2,6 +2,54 @@
 
 Newest first. Each entry gives what was decided, why, and what would make us revisit it.
 
+## 2026-12-08 — Week 6: alert engine, alert centre and alert emails
+
+- **Migration 00010:**
+  - `users.email_alerts` lets each person turn alert emails off. In-app alerts stay on.
+  - It adds an index for pending emails and one for notifications by alert.
+  - Please review it.
+- **The rules are a pure function** (`domain.Evaluate`, table-tested). They implement report §2.3 rules 1–5:
+  - **Budget used:** actual + open orders against the revised budget (RB). Warning and high come from the head's own `warn_pct` and `high_pct`; critical is at 100%.
+  - **Forecast overrun:** EAC over RB by more than the head's tolerance gives high; 10% or more over gives critical. The project as a whole is checked too, at 2%.
+  - **Spend ahead of work:** % of budget spent − % of the head's measurable work done. Over 15 points gives a warning; over 30 gives high. **Only money spent counts, not open orders.** Placing a purchase order early is normal, and counting it would fire on every new PO.
+  - **Rate drift:** cost per unit booked on a BOQ item against its budget rate, once 10% of the quantity is done. Over 10% gives a warning; over 25% gives high.
+  - **Labour overrun:** actual man-days against the plan for the work done, the same figures as the labour page. Over 10% gives a warning; over 25% gives high.
+  - Rule 6, an order over budget, is a warning at entry time, not an alert. It is not built yet.
+  - Contingency heads and heads with sub-heads are not checked. Their leaf heads are.
+- **One alert row per rule and scope, which differs from the report.** The report's dedupe key included the level, which would make a new row on every escalation. Instead, the key is `rule|scope type|scope id`, and the level is a column that **only goes up**.
+  - A resolved alert that fires again is reopened as the same row, and notifies again.
+  - Escalation reopens an acknowledged alert.
+  - Area × trade labour lines get a stable name-based UUID as their scope id.
+- **Hysteresis is 2 points below the lowest threshold.** An open alert resolves only when its metric is below that. For example, a forecast 1.39% over a 2% tolerance keeps its alert open; one at 0% resolves it.
+- **Notify only on open or escalation.** Re-running the evaluation with nothing changed writes no notification and sends no email. Each evaluation takes `pg_advisory_xact_lock` for its project, so two evaluations never interleave.
+- **Routing**, from §2.3:
+  - The PM gets every alert, in the app and by email.
+  - The owner gets critical and forecast alerts, plus a Monday summary of open alerts.
+  - The supervisor gets labour alerts, in the app only.
+  - Viewers get nothing.
+  - On the alert page, everyone sees the project's alerts, but site staff see labour alerts only, because the others show ₹.
+- **When emails go:**
+  - Critical and forecast-overrun alerts are emailed at once.
+  - Everything else waits for the 08:00 IST digest, one email per person.
+  - Emails that fail are marked failed with the error. They are not retried.
+  - Pending emails are claimed with `FOR UPDATE SKIP LOCKED`, so none is sent twice.
+- **Triggers:**
+  - Any POST to a project route queues an evaluation, debounced by 5 s.
+  - An hourly sweep evaluates every project that is not completed or archived.
+  - The digest runs at 08:00 IST.
+- **No River.** It is one in-process loop (`internal/jobs`), because the app runs as one instance and every job is safe to repeat. Anything missed while the app is down is caught by the next sweep or digest. Revisit this if we run more than one instance, or need retries with backoff.
+- **Email:**
+  - Plain text through SMTP with STARTTLS (port 587), with a 30 s limit on each send. Settings come from `SMTP_*` in the environment, and links use `APP_BASE_URL`.
+  - With no `SMTP_HOST` set, emails go to the log, which is the default in development.
+  - Port 465 (implicit TLS) is not supported.
+  - `alert_rules` (per-project rule overrides) is not used yet.
+- **Done when** is `TestSteelRateForecastAlert`. Its hand calculation is in the test's comment:
+  - Steel is 120 MT at ₹72,000 with 60 MT done. A debit note takes the rate to ₹78,000, so EAC is ₹93,60,000, 8.33% over. That opens exactly one forecast-overrun alert and sends one email.
+  - Re-running the evaluation twice sends nothing.
+  - A credit note to ₹73,000 (1.39% over) keeps the alert open; a credit note to ₹72,000 resolves it. The digest then adds nothing.
+  - The test then checks the reopen, the escalation to critical and the acknowledge.
+  - The Week 5 Floor 3 test now also checks both labour-overrun alerts.
+
 ## 2026-12-08 — Week 5: trades, wages, labour norms, labour plan and attendance
 
 - **Migration 00009:**

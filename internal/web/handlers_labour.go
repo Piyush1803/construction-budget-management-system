@@ -693,6 +693,43 @@ type labourAgg struct {
 	plannedCost                 int64
 	hasPlan                     bool
 	days                        []domain.Headcount
+	done, earned                decimal.Decimal // set when hasPlan
+}
+
+// aggregateLabour sums the stored plan and the attendance by area × item ×
+// trade, and works out the plan for the work done. The labour report and
+// the labour-overrun alert both use it.
+func aggregateLabour(stored []dbgen.LabourPlanLine, att []dbgen.AttendanceByDayRow, prog []dbgen.ProgressByItemAreaRow) map[labourKey]*labourAgg {
+	agg := map[labourKey]*labourAgg{}
+	get := func(k labourKey) *labourAgg {
+		if agg[k] == nil {
+			agg[k] = &labourAgg{}
+		}
+		return agg[k]
+	}
+	for _, l := range stored {
+		a := get(labourKey{l.AreaID, nullUUID(l.BoqItemID), l.TradeID})
+		a.hasPlan = true
+		a.plannedQty, a.planned = a.plannedQty.Add(l.PlannedQty), a.planned.Add(l.PlannedMandays)
+		a.plannedCost += l.PlannedCostPaise
+	}
+	for _, x := range att {
+		a := get(labourKey{nullUUID(x.AreaID), x.BoqItemID, x.TradeID})
+		a.actual = a.actual.Add(decimal.NewFromInt(x.Headcount))
+		a.days = append(a.days, domain.Headcount{Day: x.WorkDate, Count: x.Headcount})
+	}
+	type itemArea struct{ item, area uuid.NullUUID }
+	done := map[itemArea]decimal.Decimal{}
+	for _, p := range prog {
+		done[itemArea{nullUUID(p.BoqItemID), p.AreaID}] = p.QtyDone
+	}
+	for k, a := range agg {
+		if a.hasPlan {
+			a.done = done[itemArea{k.item, k.area}]
+			a.earned = domain.EarnedMandays(a.planned, a.plannedQty, a.done)
+		}
+	}
+	return agg
 }
 
 func (s *Server) handleLabour(w http.ResponseWriter, r *http.Request) {
@@ -726,29 +763,7 @@ func (s *Server) handleLabour(w http.ResponseWriter, r *http.Request) {
 	computed, issues := li.plan(time.Now().In(ist))
 	d := views.Labour{Project: projectItem(pa.Project, pa.Role), ShowMoney: canEdit(pa), Plan: planStatus(stored, computed, issues, users)}
 
-	agg := map[labourKey]*labourAgg{}
-	get := func(k labourKey) *labourAgg {
-		if agg[k] == nil {
-			agg[k] = &labourAgg{}
-		}
-		return agg[k]
-	}
-	for _, l := range stored {
-		a := get(labourKey{l.AreaID, nullUUID(l.BoqItemID), l.TradeID})
-		a.hasPlan = true
-		a.plannedQty, a.planned = a.plannedQty.Add(l.PlannedQty), a.planned.Add(l.PlannedMandays)
-		a.plannedCost += l.PlannedCostPaise
-	}
-	for _, x := range att {
-		a := get(labourKey{nullUUID(x.AreaID), x.BoqItemID, x.TradeID})
-		a.actual = a.actual.Add(decimal.NewFromInt(x.Headcount))
-		a.days = append(a.days, domain.Headcount{Day: x.WorkDate, Count: x.Headcount})
-	}
-	type itemArea struct{ item, area uuid.NullUUID }
-	done := map[itemArea]decimal.Decimal{}
-	for _, p := range prog {
-		done[itemArea{nullUUID(p.BoqItemID), p.AreaID}] = p.QtyDone
-	}
+	agg := aggregateLabour(stored, att, prog)
 
 	// Areas in tree order, then "Area not set".
 	areaOrder := map[uuid.NullUUID]int{}
@@ -821,8 +836,7 @@ func (s *Server) handleLabour(w http.ResponseWriter, r *http.Request) {
 		}
 		rs := sums{actual: a.actual, actualCost: int64(cost)}
 		if a.hasPlan {
-			dn := done[itemArea{k.item, k.area}]
-			earned := domain.EarnedMandays(a.planned, a.plannedQty, dn)
+			dn, earned := a.done, a.earned
 			earnedCost := int64(0)
 			if a.planned.Sign() > 0 {
 				earnedCost = decimal.NewFromInt(a.plannedCost).Mul(earned).Div(a.planned).Round(0).IntPart()

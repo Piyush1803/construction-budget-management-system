@@ -25,3 +25,20 @@ func TestLoadDefaults(t *testing.T) {
 		t.Fatalf("unexpected config: %+v", c)
 	}
 }
+
+func TestLoadSMTPNeedsFrom(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("SMTP_HOST", "smtp.example.com")
+	t.Setenv("SMTP_FROM", "")
+	if _, err := Load(); err == nil {
+		t.Fatal("expected an error when SMTP_HOST is set without SMTP_FROM")
+	}
+	t.Setenv("SMTP_FROM", "CBMS <alerts@example.com>")
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.SMTPPort != "587" || c.BaseURL != "http://localhost:8080" {
+		t.Fatalf("unexpected config: %+v", c)
+	}
+}

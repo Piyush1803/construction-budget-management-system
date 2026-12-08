@@ -15,7 +15,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (org_id, name, email, phone, password_hash, locale, is_admin)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, org_id, name, email, phone, password_hash, locale, is_admin, is_active, last_login_at, created_at, updated_at
+RETURNING id, org_id, name, email, phone, password_hash, locale, is_admin, is_active, last_login_at, created_at, updated_at, email_alerts
 `
 
 type CreateUserParams struct {
@@ -52,12 +52,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.EmailAlerts,
 	)
 	return i, err
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, org_id, name, email, phone, password_hash, locale, is_admin, is_active, last_login_at, created_at, updated_at FROM users WHERE id = $1
+SELECT id, org_id, name, email, phone, password_hash, locale, is_admin, is_active, last_login_at, created_at, updated_at, email_alerts FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
@@ -76,12 +77,13 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.EmailAlerts,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, org_id, name, email, phone, password_hash, locale, is_admin, is_active, last_login_at, created_at, updated_at FROM users WHERE lower(email) = lower($1)
+SELECT id, org_id, name, email, phone, password_hash, locale, is_admin, is_active, last_login_at, created_at, updated_at, email_alerts FROM users WHERE lower(email) = lower($1)
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -100,6 +102,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.EmailAlerts,
 	)
 	return i, err
 }
@@ -150,7 +153,7 @@ SET name = EXCLUDED.name,
     password_hash = EXCLUDED.password_hash,
     is_admin = EXCLUDED.is_admin,
     is_active = true
-RETURNING id, org_id, name, email, phone, password_hash, locale, is_admin, is_active, last_login_at, created_at, updated_at
+RETURNING id, org_id, name, email, phone, password_hash, locale, is_admin, is_active, last_login_at, created_at, updated_at, email_alerts
 `
 
 type UpsertUserParams struct {
@@ -184,6 +187,7 @@ func (q *Queries) UpsertUser(ctx context.Context, arg UpsertUserParams) (User, e
 		&i.LastLoginAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.EmailAlerts,
 	)
 	return i, err
 }

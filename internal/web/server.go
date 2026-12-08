@@ -6,13 +6,16 @@ import (
 	"embed"
 	"io/fs"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/piyush1803/construction-budget-management-system/internal/auth"
 	"github.com/piyush1803/construction-budget-management-system/internal/db/dbgen"
+	"github.com/piyush1803/construction-budget-management-system/internal/notify"
 )
 
 //go:embed static
@@ -26,6 +29,13 @@ type Options struct {
 	SecureCookies bool
 	// AttachmentDir is the folder for uploaded bill photos and PDFs.
 	AttachmentDir string
+	// Mailer sends alert emails; nil logs them instead.
+	Mailer notify.Mailer
+	// BaseURL is the app's public address, for links in emails.
+	BaseURL string
+	// SyncAlerts evaluates alerts inside the request that changed the
+	// figures, instead of through the job runner. For tests.
+	SyncAlerts bool
 }
 
 // Server wires dependencies into HTTP handlers.
@@ -35,6 +45,11 @@ type Server struct {
 	sessions *scs.SessionManager
 	limiter  *auth.LoginLimiter
 	files    string // attachment store root
+
+	mailer     notify.Mailer
+	baseURL    string
+	syncAlerts bool
+	enqueue    func(uuid.UUID) // set by SetEnqueue
 }
 
 // NewServer builds a Server from an open pool.
@@ -48,12 +63,19 @@ func NewServer(pool *pgxpool.Pool, opts Options) *Server {
 	sm.Cookie.SameSite = http.SameSiteLaxMode
 	sm.Cookie.Secure = opts.SecureCookies
 
+	mailer := opts.Mailer
+	if mailer == nil {
+		mailer = notify.Log{}
+	}
 	return &Server{
-		pool:     pool,
-		q:        dbgen.New(pool),
-		sessions: sm,
-		limiter:  auth.NewLoginLimiter(10, 15*time.Minute),
-		files:    opts.AttachmentDir,
+		pool:       pool,
+		q:          dbgen.New(pool),
+		sessions:   sm,
+		limiter:    auth.NewLoginLimiter(10, 15*time.Minute),
+		files:      opts.AttachmentDir,
+		mailer:     mailer,
+		baseURL:    strings.TrimRight(opts.BaseURL, "/"),
+		syncAlerts: opts.SyncAlerts,
 	}
 }
 
@@ -145,6 +167,11 @@ func (s *Server) Routes() http.Handler {
 	app.Handle("POST /projects/{projectID}/labour/setup/items/{itemID}/activity", s.requireProject(auth.Managers, s.handleSetItemActivity))
 	app.Handle("POST /projects/{projectID}/labour/setup/items/{itemID}/areas", s.requireProject(auth.Managers, s.handleSetItemAreas))
 	app.Handle("POST /projects/{projectID}/labour/setup/plan", s.requireProject(auth.Managers, s.handleGeneratePlan))
+	// Alerts: everyone sees them (site staff only labour ones); managers
+	// mark them seen.
+	app.Handle("GET /projects/{projectID}/alerts", s.requireProject(nil, s.handleAlerts))
+	app.Handle("POST /projects/{projectID}/alerts/email", s.requireProject(nil, s.handleEmailAlerts))
+	app.Handle("POST /projects/{projectID}/alerts/{alertID}/ack", s.requireProject(auth.Managers, s.handleAcknowledgeAlert))
 	app.HandleFunc("/", s.handleNotFound)
 
 	csrf := http.NewCrossOriginProtection()

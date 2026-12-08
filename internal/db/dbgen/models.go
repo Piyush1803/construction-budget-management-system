@@ -13,12 +13,13 @@ import (
 )
 
 type Alert struct {
-	ID              uuid.UUID          `json:"id"`
-	ProjectID       uuid.UUID          `json:"project_id"`
-	RuleType        string             `json:"rule_type"`
-	ScopeType       string             `json:"scope_type"`
-	ScopeID         uuid.UUID          `json:"scope_id"`
-	Level           string             `json:"level"`
+	ID        uuid.UUID `json:"id"`
+	ProjectID uuid.UUID `json:"project_id"`
+	RuleType  string    `json:"rule_type"`
+	ScopeType string    `json:"scope_type"`
+	ScopeID   uuid.UUID `json:"scope_id"`
+	Level     string    `json:"level"`
+	// rule_type|scope_type|scope_id. One row per rule and scope: the level only escalates, and a resolved alert is reopened if it fires again.
 	DedupeKey       string             `json:"dedupe_key"`
 	Metric          []byte             `json:"metric"`
 	Status          string             `json:"status"`
@@ -350,6 +351,7 @@ type User struct {
 	LastLoginAt  pgtype.Timestamptz `json:"last_login_at"`
 	CreatedAt    time.Time          `json:"created_at"`
 	UpdatedAt    time.Time          `json:"updated_at"`
+	EmailAlerts  bool               `json:"email_alerts"`
 }
 
 type Vendor struct {

@@ -19,6 +19,7 @@ import (
 	"github.com/piyush1803/construction-budget-management-system/internal/auth"
 	"github.com/piyush1803/construction-budget-management-system/internal/db"
 	"github.com/piyush1803/construction-budget-management-system/internal/db/dbgen"
+	"github.com/piyush1803/construction-budget-management-system/internal/notify"
 	"github.com/piyush1803/construction-budget-management-system/internal/web"
 )
 
@@ -32,6 +33,8 @@ type fixture struct {
 	otherProj   dbgen.Project // only owner is a member
 	emails      map[string]string
 	rateLimited string // a user reserved for the rate-limit test
+	app         *web.Server
+	mail        *notify.Capture // alert emails sent
 }
 
 var fx *fixture
@@ -67,7 +70,11 @@ func TestMain(m *testing.M) {
 		fmt.Fprintln(os.Stderr, "attachment dir:", err)
 		os.Exit(1)
 	}
-	fx.srv = httptest.NewServer(web.NewServer(pool, web.Options{SessionStore: store, AttachmentDir: files}).Routes())
+	fx.mail = &notify.Capture{}
+	fx.app = web.NewServer(pool, web.Options{
+		SessionStore: store, AttachmentDir: files, Mailer: fx.mail, BaseURL: "https://cbms.test", SyncAlerts: true,
+	})
+	fx.srv = httptest.NewServer(fx.app.Routes())
 
 	code := m.Run()
 	fx.srv.Close()

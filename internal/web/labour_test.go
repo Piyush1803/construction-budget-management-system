@@ -139,6 +139,18 @@ func TestFloor3MasonryPlannedVsActual(t *testing.T) {
 		t.Error("Floor 4 and the unsplit quantity must show as planned")
 	}
 
+	// Both lines are over the plan by more than 10%: labour-overrun alerts
+	// (rule 5), as warnings.
+	alerts := get(t, owner, p+"/alerts").body
+	for _, want := range []string{
+		"Floor 3 · MS-01 · Mason: 83 man-days against 70 planned for the work done (+18.6%)",
+		"Floor 3 · MS-01 · Beldar: 130 man-days against 110 planned for the work done (+18.2%)",
+	} {
+		if !strings.Contains(alerts, want) {
+			t.Errorf("alert %q missing", want)
+		}
+	}
+
 	// Changing an input makes the plan stale until it is generated again.
 	mustCode(t, postHX(t, owner, p+"/labour/setup/wages", url.Values{"trade_id": {beldar}, "daily": {"760"}, "effective_from": {"2026-11-01"}}), 200, "new beldar rate")
 	r = get(t, owner, p+"/labour")
