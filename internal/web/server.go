@@ -129,6 +129,22 @@ func (s *Server) Routes() http.Handler {
 	app.Handle("GET /projects/{projectID}/cost-report/{headID}", s.requireProject(auth.Managers, s.handleCostHeadDetail))
 	app.Handle("POST /projects/{projectID}/cost-report/{headID}/forecast", s.requireProject(auth.Managers, s.handleSetForecast))
 	app.Handle("POST /projects/{projectID}/cost-report/{headID}/forecast/clear", s.requireProject(auth.Managers, s.handleClearForecast))
+	// Labour. Site staff record attendance and see man-days; managers set up
+	// trades, wages and norms, generate the plan and see the money.
+	app.Handle("GET /projects/{projectID}/attendance", s.requireProject(nil, s.handleAttendance))
+	app.Handle("POST /projects/{projectID}/attendance", s.requireProject(auth.Recorders, s.handleCreateAttendance))
+	app.Handle("POST /projects/{projectID}/attendance/{attendanceID}/delete", s.requireProject(auth.Managers, s.handleDeleteAttendance))
+	app.Handle("GET /projects/{projectID}/labour", s.requireProject(nil, s.handleLabour))
+	app.Handle("GET /projects/{projectID}/labour/setup", s.requireProject(auth.Managers, s.handleLabourSetup))
+	app.Handle("POST /projects/{projectID}/labour/setup/defaults", s.requireProject(auth.Managers, s.handleLoadLabourDefaults))
+	app.Handle("POST /projects/{projectID}/labour/setup/trades", s.requireProject(auth.Managers, s.handleCreateTrade))
+	app.Handle("POST /projects/{projectID}/labour/setup/norms", s.requireProject(auth.Managers, s.handleSaveNorm))
+	app.Handle("POST /projects/{projectID}/labour/setup/norms/{normID}/delete", s.requireProject(auth.Managers, s.handleDeleteNorm))
+	app.Handle("POST /projects/{projectID}/labour/setup/wages", s.requireProject(auth.Managers, s.handleCreateWage))
+	app.Handle("POST /projects/{projectID}/labour/setup/wages/{wageID}/delete", s.requireProject(auth.Managers, s.handleDeleteWage))
+	app.Handle("POST /projects/{projectID}/labour/setup/items/{itemID}/activity", s.requireProject(auth.Managers, s.handleSetItemActivity))
+	app.Handle("POST /projects/{projectID}/labour/setup/items/{itemID}/areas", s.requireProject(auth.Managers, s.handleSetItemAreas))
+	app.Handle("POST /projects/{projectID}/labour/setup/plan", s.requireProject(auth.Managers, s.handleGeneratePlan))
 	app.HandleFunc("/", s.handleNotFound)
 
 	csrf := http.NewCrossOriginProtection()

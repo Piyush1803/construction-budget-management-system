@@ -21,7 +21,7 @@ VALUES ($1, $2, $3, $4,
         $9, $10,
         (SELECT COALESCE(MAX(b.sort), 0) + 10 FROM boq_items b
          WHERE b.project_id = $1 AND b.cost_head_id = $2))
-RETURNING id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id
+RETURNING id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id, activity_code
 `
 
 type CreateBOQItemParams struct {
@@ -67,12 +67,13 @@ func (q *Queries) CreateBOQItem(ctx context.Context, arg CreateBOQItemParams) (B
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SourceImportID,
+		&i.ActivityCode,
 	)
 	return i, err
 }
 
 const deleteBOQItem = `-- name: DeleteBOQItem :one
-DELETE FROM boq_items WHERE project_id = $1 AND id = $2 RETURNING id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id
+DELETE FROM boq_items WHERE project_id = $1 AND id = $2 RETURNING id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id, activity_code
 `
 
 type DeleteBOQItemParams struct {
@@ -99,12 +100,13 @@ func (q *Queries) DeleteBOQItem(ctx context.Context, arg DeleteBOQItemParams) (B
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SourceImportID,
+		&i.ActivityCode,
 	)
 	return i, err
 }
 
 const getBOQItem = `-- name: GetBOQItem :one
-SELECT id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id FROM boq_items WHERE project_id = $1 AND id = $2
+SELECT id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id, activity_code FROM boq_items WHERE project_id = $1 AND id = $2
 `
 
 type GetBOQItemParams struct {
@@ -131,12 +133,13 @@ func (q *Queries) GetBOQItem(ctx context.Context, arg GetBOQItemParams) (BoqItem
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SourceImportID,
+		&i.ActivityCode,
 	)
 	return i, err
 }
 
 const listBOQItems = `-- name: ListBOQItems :many
-SELECT id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id FROM boq_items WHERE project_id = $1 ORDER BY sort, code
+SELECT id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id, activity_code FROM boq_items WHERE project_id = $1 ORDER BY sort, code
 `
 
 func (q *Queries) ListBOQItems(ctx context.Context, projectID uuid.UUID) ([]BoqItem, error) {
@@ -164,6 +167,7 @@ func (q *Queries) ListBOQItems(ctx context.Context, projectID uuid.UUID) ([]BoqI
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.SourceImportID,
+			&i.ActivityCode,
 		); err != nil {
 			return nil, err
 		}
@@ -200,7 +204,7 @@ SET cost_head_id = $1, area_id = $2, code = $3,
     description = $4, unit = $5, qty = $6,
     rate_paise = $7, amount_paise = $8, dsr_ref = $9
 WHERE project_id = $10 AND id = $11
-RETURNING id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id
+RETURNING id, project_id, cost_head_id, area_id, code, description, unit, qty, rate_paise, amount_paise, dsr_ref, sort, created_at, updated_at, source_import_id, activity_code
 `
 
 type UpdateBOQItemParams struct {
@@ -248,6 +252,7 @@ func (q *Queries) UpdateBOQItem(ctx context.Context, arg UpdateBOQItemParams) (B
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SourceImportID,
+		&i.ActivityCode,
 	)
 	return i, err
 }

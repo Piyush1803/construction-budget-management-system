@@ -1,0 +1,324 @@
+package views
+
+templ LabourPage(v *Viewer, d Labour) {
+	@Layout("Labour · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/labour")
+		<section id="labour" class="mt-6" data-testid="labour">
+			<div class="flex flex-wrap items-baseline justify-between gap-3">
+				<h2 class="text-lg font-semibold">Labour: planned vs actual</h2>
+				if d.Project.CanManage {
+					<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/labour/setup") } class={ btnSecond + " inline-flex items-center text-sm" }>Labour setup</a>
+				}
+			</div>
+			<p class="mt-1 text-sm text-slate-600">
+				Planned man-days = quantity × labour constant. "Plan for work done" scales the plan to the quantity measured as done, so it compares like with like. Actual = attendance.
+			</p>
+			@planBanner(d.Project, d.Plan)
+			if d.Unpriced != "" {
+				<p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">{ d.Unpriced }</p>
+			}
+			if len(d.Areas) == 0 {
+				<p class="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-slate-600">No labour plan or attendance yet.</p>
+			}
+			for _, a := range d.Areas {
+				<h3 class="mt-6 font-medium" data-testid="labour-area" data-area={ a.Area }>{ a.Area }</h3>
+				<div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+					<table class="min-w-full text-sm">
+						<thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+							<tr>
+								<th class="px-3 py-2">Work · trade</th>
+								<th class="px-3 py-2 text-right">Done / planned qty</th>
+								<th class="px-3 py-2 text-right">Planned man-days</th>
+								<th class="px-3 py-2 text-right">Plan for work done</th>
+								<th class="px-3 py-2 text-right">Actual man-days</th>
+								<th class="px-3 py-2 text-right">Over plan</th>
+								if d.ShowMoney {
+									<th class="px-3 py-2 text-right">Planned ₹</th>
+									<th class="px-3 py-2 text-right">{ "₹ for work done" }</th>
+									<th class="px-3 py-2 text-right">Actual ₹</th>
+								}
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-slate-100">
+							for _, r := range a.Rows {
+								<tr data-testid="labour-row" data-key={ a.Area + "|" + r.Item + "|" + r.Trade }>
+									<td class="px-3 py-2">{ r.Item } · { r.Trade }</td>
+									@labourCells(r, d.ShowMoney)
+								</tr>
+							}
+						</tbody>
+						<tfoot class="border-t-2 border-slate-300 font-medium">
+							<tr data-testid="labour-area-total" data-key={ a.Area }>
+								<td class="px-3 py-2">Total</td>
+								@labourCells(a.Total, d.ShowMoney)
+							</tr>
+						</tfoot>
+					</table>
+				</div>
+			}
+			if len(d.Areas) > 1 {
+				<p class="mt-4 text-sm font-medium" data-testid="labour-total">
+					{ "Project: planned " + d.Total.Planned + " man-days, plan for work done " + d.Total.Earned + ", actual " + d.Total.Actual + " (" + d.Total.Over + ")" }
+					if d.ShowMoney {
+						{ " · actual " + d.Total.ActualCost + " against " + d.Total.EarnedCost + " for the work done" }
+					}
+				</p>
+			}
+		</section>
+	}
+}
+
+templ labourCells(r LabourRow, money bool) {
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+		{ r.Done } / { r.PlannedQty }
+		if r.DonePct != "" {
+			<span class="block text-xs text-slate-500">{ r.DonePct }</span>
+		}
+	</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="planned">{ r.Planned }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="earned">{ r.Earned }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="actual">{ r.Actual }</td>
+	<td
+		if r.OverBad {
+			class="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums text-red-700"
+		} else {
+			class="whitespace-nowrap px-3 py-2 text-right tabular-nums"
+		}
+		data-testid="over"
+	>{ r.Over }</td>
+	if money {
+		<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="planned-cost">{ r.PlannedCost }</td>
+		<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="earned-cost">{ r.EarnedCost }</td>
+		<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="actual-cost">{ r.ActualCost }</td>
+	}
+}
+
+templ planBanner(p ProjectItem, s PlanStatus) {
+	if s.Info == "" {
+		<p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="no-plan">
+			No labour plan yet.
+			if p.CanManage {
+				Generate it on <a href={ templ.SafeURL("/projects/" + p.ID + "/labour/setup") } class="underline">Labour setup</a>.
+			}
+		</p>
+	} else {
+		<p class="mt-3 text-sm text-slate-600" data-testid="plan-info">{ s.Info }</p>
+		if s.Stale {
+			<p class="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="plan-stale">
+				The BOQ activities, quantities by area, norms or wage rates have changed since the plan was generated.
+				if p.CanManage {
+					Regenerate it on <a href={ templ.SafeURL("/projects/" + p.ID + "/labour/setup") } class="underline">Labour setup</a>.
+				}
+			</p>
+		}
+	}
+}
+
+templ LabourSetupPage(v *Viewer, d LabourSetup) {
+	@Layout("Labour setup · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/labour")
+		@LabourSetupSection(d)
+	}
+}
+
+func (d LabourSetup) url(suffix string) string {
+	return "/projects/" + d.Project.ID + "/labour/setup" + suffix
+}
+
+var skills = []Option{{Value: "skilled", Label: "Skilled"}, {Value: "semi", Label: "Semi-skilled"}, {Value: "unskilled", Label: "Unskilled"}}
+
+templ LabourSetupSection(d LabourSetup) {
+	<section id="labour-setup" class="mt-6" data-testid="labour-setup">
+		<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/labour") } class="text-sm underline">← Planned vs actual</a>
+		<h2 class="mt-2 text-lg font-semibold">Labour setup</h2>
+		@sectionError(d.Error)
+		if d.Saved != "" {
+			<p class="mt-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800" role="status" data-testid="saved">{ d.Saved }</p>
+		}
+		// 1. The plan.
+		<div class="mt-4 rounded-lg border border-slate-200 bg-white p-4" data-testid="plan-box">
+			<h3 class="font-medium">Labour plan</h3>
+			@planBanner(d.Project, d.Plan)
+			if len(d.Plan.Issues) > 0 {
+				<ul class="mt-2 list-disc pl-5 text-sm text-amber-900" data-testid="plan-issues">
+					for _, is := range d.Plan.Issues {
+						<li>{ is }</li>
+					}
+				</ul>
+			}
+			<form method="post" action={ templ.SafeURL(d.url("/plan")) } { hxPost(d.url("/plan"), "#labour-setup")... } class="mt-3">
+				<button type="submit" class={ btnPrimary } data-testid="generate">Generate plan</button>
+				<span class="ml-2 text-xs text-slate-500">Rebuilds the plan from the BOQ activities, quantities by area, norms and today's wage rates.</span>
+			</form>
+		</div>
+		// 2. BOQ items: activity and split by area.
+		<h3 class="mt-6 font-medium">BOQ items: labour activity and area</h3>
+		<p class="mt-1 text-sm text-slate-600">Give each item the activity its labour constants come from. Split a whole-building item by area to plan floor by floor.</p>
+		if len(d.Items) == 0 {
+			<p class="mt-2 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">No BOQ items yet.</p>
+		} else {
+			<ul class="mt-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm" data-testid="activity-list">
+				for _, it := range d.Items {
+					<li class="px-4 py-3" data-testid="activity-row" data-code={ it.Code }>
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<div class="min-w-0 flex-1">
+								<p><span class="font-medium">{ it.Code }</span> { it.Description } · { it.Qty } { it.Unit }</p>
+								<p class="text-xs text-slate-500">
+									if it.Area != "" {
+										Area: { it.Area }
+									} else if it.Splits != "" {
+										By area: { it.Splits }
+									} else {
+										Not split by area
+									}
+								</p>
+							</div>
+							<form method="post" action={ templ.SafeURL(d.url("/items/" + it.ItemID + "/activity")) } { hxPost(d.url("/items/"+it.ItemID+"/activity"), "#labour-setup")... } class="flex items-center gap-2">
+								<select name="activity" class="min-h-11 rounded-md border border-slate-300 px-2 text-sm" aria-label={ "Activity for " + it.Code }>
+									<option value="">No labour plan</option>
+									for _, o := range d.ActivityOpts {
+										<option value={ o.Value } selected?={ o.Value == it.Activity }>{ o.Label }</option>
+									}
+								</select>
+								<button type="submit" class={ btnSmall }>Set</button>
+								if it.CanSplit {
+									<a href={ templ.SafeURL(d.url("?split=" + it.ItemID)) } { hxGet(d.url("?split="+it.ItemID), "#labour-setup")... } class={ btnSmall + " inline-flex items-center" }>By area</a>
+								}
+							</form>
+						</div>
+						if d.SplitItem == it.ItemID {
+							<form method="post" action={ templ.SafeURL(d.url("/items/" + it.ItemID + "/areas")) } { hxPost(d.url("/items/"+it.ItemID+"/areas"), "#labour-setup")... } class="mt-3 grid gap-2 rounded-md bg-slate-50 p-3" data-testid="split-form">
+								<p class="text-sm">Quantity of { d.SplitLabel } in each area. Leave empty for none; what is not split stays unassigned.</p>
+								@formError(d.SplitErrors)
+								<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+									for _, s := range d.Splits {
+										<label class="block text-sm">
+											<span class="text-slate-700">{ s.Area }</span>
+											<input name={ "area_" + s.AreaID } value={ s.Qty } inputmode="decimal" class={ inputClass }/>
+										</label>
+									}
+								</div>
+								<div class="flex gap-2">
+									<button type="submit" class={ btnPrimary }>Save split</button>
+									<a href={ templ.SafeURL(d.url("")) } { hxGet(d.url(""), "#labour-setup")... } class={ btnSecond + " inline-flex items-center" }>Cancel</a>
+								</div>
+							</form>
+						}
+					</li>
+				}
+			</ul>
+		}
+		// 3. Wage rates.
+		<h3 class="mt-6 font-medium">Daily wage rates (this project)</h3>
+		<p class="mt-1 text-sm text-slate-600">Enter the rates you actually pay, with the date they start. A new rate never changes earlier days. Check them against the current state minimum wage.</p>
+		if len(d.Wages) > 0 {
+			<ul class="mt-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm" data-testid="wage-list">
+				for _, w := range d.Wages {
+					<li class="flex items-center justify-between gap-2 px-4 py-2" data-testid="wage" data-trade={ w.Trade }>
+						<span>
+							<span class="font-medium">{ w.Trade }</span> { w.Daily }/day from { w.From }
+							if w.Current {
+								<span class="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-800">current</span>
+							}
+						</span>
+						<form method="post" action={ templ.SafeURL(d.url("/wages/" + w.ID + "/delete")) } { hxPost(d.url("/wages/"+w.ID+"/delete"), "#labour-setup")... } hx-confirm="Delete this wage rate?">
+							<button type="submit" class={ btnDanger }>Delete</button>
+						</form>
+					</li>
+				}
+			</ul>
+		}
+		if len(d.TradeOpts) > 0 {
+			<form method="post" action={ templ.SafeURL(d.url("/wages")) } { hxPost(d.url("/wages"), "#labour-setup")... } class="mt-2 grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-4 sm:items-end" data-testid="wage-form">
+				@formError(d.WageForm.Errors)
+				@selectField("trade_id", "Trade", d.WageForm.TradeID, d.TradeOpts, "Choose…", d.WageForm.Errors)
+				@textField("daily", "₹ per day", d.WageForm.Daily, d.WageForm.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+				@textField("effective_from", "From", d.WageForm.From, d.WageForm.Errors, templ.Attributes{"type": "date", "required": true})
+				<div><button type="submit" class={ btnPrimary }>Add rate</button></div>
+			</form>
+		}
+		// 4. Trades and norms (organisation-wide).
+		<h3 class="mt-6 font-medium">Trades and labour norms (all projects)</h3>
+		<p class="mt-1 text-sm text-slate-600">
+			The defaults are <strong>editable, illustrative constants</strong> (report §2.4). Check them against CPWD DAR 2023 or your own records before relying on them, and note your source.
+		</p>
+		if len(d.Trades) == 0 {
+			<form method="post" action={ templ.SafeURL(d.url("/defaults")) } { hxPost(d.url("/defaults"), "#labour-setup")... } class="mt-2">
+				<button type="submit" class={ btnPrimary } data-testid="load-defaults">Load default trades and norms</button>
+			</form>
+		} else {
+			<p class="mt-2 text-sm" data-testid="trade-list">
+				for i, t := range d.Trades {
+					if i > 0 {
+						·
+					}
+					<span>{ t.Name } <span class="text-slate-500">{ t.NameHi }</span></span>
+				}
+			</p>
+		}
+		<details class="mt-2 rounded-lg border border-slate-200 bg-white" open?={ len(d.TradeForm.Errors) > 0 }>
+			<summary class="cursor-pointer px-4 py-3 text-sm font-medium">Add a trade</summary>
+			<form method="post" action={ templ.SafeURL(d.url("/trades")) } { hxPost(d.url("/trades"), "#labour-setup")... } class="grid gap-3 px-4 pb-4 sm:grid-cols-4 sm:items-end">
+				@formError(d.TradeForm.Errors)
+				@textField("name", "Name", d.TradeForm.Name, d.TradeForm.Errors, templ.Attributes{"required": true, "maxlength": "60"})
+				@textField("name_hi", "Hindi name", d.TradeForm.NameHi, d.TradeForm.Errors, templ.Attributes{"maxlength": "60"})
+				@selectField("skill", "Skill", d.TradeForm.Skill, skills, "", d.TradeForm.Errors)
+				<div><button type="submit" class={ btnPrimary }>Add trade</button></div>
+			</form>
+		</details>
+		if len(d.Norms) > 0 {
+			<div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+				<table class="min-w-full text-sm" data-testid="norm-table">
+					<thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+						<tr>
+							<th class="px-3 py-2">Activity</th>
+							<th class="px-3 py-2">Trade</th>
+							<th class="px-3 py-2 text-right">Man-days per unit</th>
+							<th class="px-3 py-2">Source</th>
+							<th class="px-3 py-2"></th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-100">
+						for _, n := range d.Norms {
+							<tr data-testid="norm" data-key={ n.Activity + "|" + n.Trade }>
+								<td class="px-3 py-2"><span class="font-medium">{ n.Activity }</span> { n.Description }</td>
+								<td class="px-3 py-2">{ n.Trade }</td>
+								<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{ n.PerUnit } / { n.Unit }</td>
+								<td class="px-3 py-2 text-xs text-slate-500">{ n.Source }</td>
+								<td class="px-3 py-2 text-right">
+									<form method="post" action={ templ.SafeURL(d.url("/norms/" + n.ID + "/delete")) } { hxPost(d.url("/norms/"+n.ID+"/delete"), "#labour-setup")... } hx-confirm="Delete this norm for every project?">
+										<button type="submit" class={ btnDanger }>Delete</button>
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+		if len(d.TradeOpts) > 0 {
+			<details class="mt-2 rounded-lg border border-slate-200 bg-white" open?={ len(d.NormForm.Errors) > 0 }>
+				<summary class="cursor-pointer px-4 py-3 text-sm font-medium">Add or change a norm</summary>
+				<form method="post" action={ templ.SafeURL(d.url("/norms")) } { hxPost(d.url("/norms"), "#labour-setup")... } class="grid gap-3 px-4 pb-4" data-testid="norm-form">
+					@formError(d.NormForm.Errors)
+					<p class="text-xs text-slate-500">Saving an activity and trade that already exist replaces that norm.</p>
+					<div class="grid gap-3 sm:grid-cols-3">
+						@textField("activity", "Activity code", d.NormForm.Activity, d.NormForm.Errors, templ.Attributes{"required": true, "maxlength": "20", "autocapitalize": "characters"})
+						@textField("unit", "Unit", d.NormForm.Unit, d.NormForm.Errors, templ.Attributes{"required": true, "maxlength": "12"})
+						@selectField("trade_id", "Trade", d.NormForm.TradeID, d.TradeOpts, "Choose…", d.NormForm.Errors)
+					</div>
+					@textField("description", "Description", d.NormForm.Description, d.NormForm.Errors, templ.Attributes{"required": true, "maxlength": "200"})
+					<div class="grid gap-3 sm:grid-cols-3">
+						@textField("per_unit", "Man-days per unit", d.NormForm.PerUnit, d.NormForm.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+						<div class="sm:col-span-2">
+							@textField("source", "Source (e.g. DAR 2023 item 6.1)", d.NormForm.Source, d.NormForm.Errors, templ.Attributes{"required": true, "maxlength": "200"})
+						</div>
+					</div>
+					<div><button type="submit" class={ btnPrimary }>Save norm</button></div>
+				</form>
+			</details>
+		}
+	</section>
+}

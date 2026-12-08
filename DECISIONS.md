@@ -2,6 +2,33 @@
 
 Newest first. Each entry gives what was decided, why, and what would make us revisit it.
 
+## 2026-12-08 — Week 5: trades, wages, labour norms, labour plan and attendance
+
+- **Migration 00009:**
+  - `boq_items.activity_code` says which labour activity an item is. It may be set after the BOQ is locked, because it is planning data, not budget.
+  - `boq_item_areas` splits a whole-building item's quantity by area, e.g. brickwork 650 cum → Floor 3: 130.
+  - `labour_plan_lines.generated_by`.
+  - An attendance lookup index.
+  - Please review it.
+- **Plan** (`domain.BuildLabourPlan`, table-tested, §2.4):
+  - Planned man-days = quantity in an area × labour constant per trade, rounded to 3 decimals.
+  - Planned ₹ = man-days × the trade's wage in force on the day the plan is generated.
+  - Quantity not split by area stays on the item's own area, or shows as "Area not set".
+  - An item whose unit differs from its activity's unit is not planned and is reported. So is a split larger than the BOQ quantity.
+  - All norms of one activity must use the same unit.
+- **The plan is a stored baseline, generated on demand** ("Generate plan" replaces it as a whole). It does not change silently when an input changes. Instead, the plan is recomputed on every page view and compared with the stored one, and a banner says when it is out of date.
+- **Wages are per project and trade, effective-dated** (`domain.WageOn`). Actual labour ₹ prices each day's man-days at the rate in force that day, so a new rate never reprices past days. Days before any rate are counted and flagged as unpriced. Enter the rates actually paid, checked against the current state minimum wage. None are hard-coded.
+- **Planned vs actual compares like with like:**
+  - Plan for work done = planned man-days × min(1, quantity done in that area ÷ planned quantity), using progress measurements tagged with the area.
+  - Over plan = actual ÷ plan for work done − 1, shown in red above 10% (the labour-overrun rule, §2.3 rule 5).
+  - Attendance without a BOQ item shows as "General" labour of the area.
+- **Labour ₹ here is a productivity measure, not booked cost.** Direct wages reach the cost report through "Wages" cost entries, and thekedar labour through RA bills against labour contracts. Counting attendance × wage as cost as well would count it twice.
+- **Library:**
+  - Trades and norms belong to the organisation. "Load default trades and norms" adds the §2.4 constants: illustrative, IS 7272 / DAR style, each with a source saying to verify against CPWD DAR 2023. Loading again adds only what is missing and never overwrites edits.
+  - Trades carry Hindi names, shown on the attendance form.
+- **Who does what:** owner, PM and supervisor record attendance, as headcount per trade, area and optional BOQ item per day. Every member sees man-days. Only managers see labour ₹, open Labour setup and delete attendance. Attendance is idempotent through `client_uuid`.
+- **Done when** is `TestFloor3MasonryPlannedVsActual`. Its hand calculation is in the test's comment: Floor 3 masonry planned 91 + 143 man-days, plan for the 100 cum done 70 + 110, actual 83 + 130 (+18.6% and +18.2%), with the wage change on 1 Oct priced correctly. Re-sending the same attendance form adds nothing.
+
 ## 2026-12-08 — Week 4: commitments, cost entries, progress and the forecast
 
 - **Migration 00008** adds `forecast_overrides` (the PM's own ETC per cost head, with a note; earlier values live in the audit log), `commitments.client_uuid` (unique, so a double-tapped "Save commitment" creates one order) and an index on cost entries by BOQ item. The tables for vendors, commitments, cost entries, attachments and progress came with 00004. Please review it.

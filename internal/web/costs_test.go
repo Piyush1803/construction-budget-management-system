@@ -25,7 +25,7 @@ func optionID(t *testing.T, body, label string) string {
 // cell reads one data-testid cell after the row marked by rowAttr.
 func cell(t *testing.T, body, rowAttr, field string) string {
 	t.Helper()
-	m := regexp.MustCompile(`(?s)` + rowAttr + `.*?data-testid="` + field + `">\s*([^<]*?)\s*<`).FindStringSubmatch(body)
+	m := regexp.MustCompile(`(?s)` + regexp.QuoteMeta(rowAttr) + `.*?data-testid="` + field + `">\s*([^<]*?)\s*<`).FindStringSubmatch(body)
 	if m == nil {
 		t.Fatalf("no %s in row %s", field, rowAttr)
 	}

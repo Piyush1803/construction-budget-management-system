@@ -50,3 +50,42 @@ func (r iteratorForInsertImportedBOQItems) Err() error {
 func (q *Queries) InsertImportedBOQItems(ctx context.Context, arg []InsertImportedBOQItemsParams) (int64, error) {
 	return q.db.CopyFrom(ctx, []string{"boq_items"}, []string{"project_id", "cost_head_id", "code", "description", "unit", "qty", "rate_paise", "amount_paise", "dsr_ref", "sort", "source_import_id"}, &iteratorForInsertImportedBOQItems{rows: arg})
 }
+
+// iteratorForInsertPlanLines implements pgx.CopyFromSource.
+type iteratorForInsertPlanLines struct {
+	rows                 []InsertPlanLinesParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForInsertPlanLines) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForInsertPlanLines) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].ProjectID,
+		r.rows[0].AreaID,
+		r.rows[0].BoqItemID,
+		r.rows[0].TradeID,
+		r.rows[0].PlannedQty,
+		r.rows[0].PlannedMandays,
+		r.rows[0].PlannedCostPaise,
+		r.rows[0].GeneratedBy,
+	}, nil
+}
+
+func (r iteratorForInsertPlanLines) Err() error {
+	return nil
+}
+
+func (q *Queries) InsertPlanLines(ctx context.Context, arg []InsertPlanLinesParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"labour_plan_lines"}, []string{"project_id", "area_id", "boq_item_id", "trade_id", "planned_qty", "planned_mandays", "planned_cost_paise", "generated_by"}, &iteratorForInsertPlanLines{rows: arg})
+}

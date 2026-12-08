@@ -104,6 +104,35 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 	return i, err
 }
 
+const listOrgUsers = `-- name: ListOrgUsers :many
+SELECT id, name FROM users WHERE org_id = $1
+`
+
+type ListOrgUsersRow struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+}
+
+func (q *Queries) ListOrgUsers(ctx context.Context, orgID uuid.UUID) ([]ListOrgUsersRow, error) {
+	rows, err := q.db.Query(ctx, listOrgUsers, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOrgUsersRow{}
+	for rows.Next() {
+		var i ListOrgUsersRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const touchLastLogin = `-- name: TouchLastLogin :exec
 UPDATE users SET last_login_at = now() WHERE id = $1
 `

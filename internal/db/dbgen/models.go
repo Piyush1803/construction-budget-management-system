@@ -122,6 +122,14 @@ type BoqItem struct {
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 	SourceImportID uuid.NullUUID   `json:"source_import_id"`
+	ActivityCode   pgtype.Text     `json:"activity_code"`
+}
+
+type BoqItemArea struct {
+	ProjectID uuid.UUID       `json:"project_id"`
+	BoqItemID uuid.UUID       `json:"boq_item_id"`
+	AreaID    uuid.UUID       `json:"area_id"`
+	Qty       decimal.Decimal `json:"qty"`
 }
 
 type BudgetChange struct {
@@ -257,6 +265,7 @@ type LabourPlanLine struct {
 	PlannedMandays   decimal.Decimal `json:"planned_mandays"`
 	PlannedCostPaise int64           `json:"planned_cost_paise"`
 	GeneratedAt      time.Time       `json:"generated_at"`
+	GeneratedBy      uuid.NullUUID   `json:"generated_by"`
 }
 
 type Notification struct {

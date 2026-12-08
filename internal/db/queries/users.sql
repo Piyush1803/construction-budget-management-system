@@ -22,3 +22,6 @@ RETURNING *;
 
 -- name: TouchLastLogin :exec
 UPDATE users SET last_login_at = now() WHERE id = $1;
+
+-- name: ListOrgUsers :many
+SELECT id, name FROM users WHERE org_id = $1;
