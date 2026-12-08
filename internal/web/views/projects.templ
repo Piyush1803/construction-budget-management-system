@@ -1,0 +1,105 @@
+package views
+
+import "fmt"
+
+// ProjectItem is one row of the project list and the header of a project page.
+type ProjectItem struct {
+	ID          string
+	Code        string
+	Name        string
+	Location    string
+	Status      string
+	BudgetBasis string
+	RoleLabel   string
+	CanManage   bool
+}
+
+type Member struct {
+	Name      string
+	Email     string
+	RoleLabel string
+}
+
+templ Projects(v *Viewer, items []ProjectItem) {
+	@Layout("Projects", v) {
+		<h1 class="text-2xl font-semibold">Projects</h1>
+		if len(items) == 0 {
+			<p class="mt-6 rounded-lg border border-dashed border-slate-300 bg-white p-6 text-slate-600" data-testid="no-projects">
+				You are not a member of any project yet. Ask your admin to add you.
+			</p>
+		} else {
+			<ul class="mt-4 grid gap-3 sm:grid-cols-2" data-testid="project-list">
+				for _, p := range items {
+					<li>
+						<a href={ templ.SafeURL("/projects/" + p.ID) } class="block rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:border-slate-400">
+							<div class="flex items-start justify-between gap-2">
+								<h2 class="font-semibold">{ p.Name }</h2>
+								<span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{ p.Code }</span>
+							</div>
+							<p class="mt-1 text-sm text-slate-600">{ p.Location }</p>
+							<p class="mt-3 text-xs text-slate-500">Your role: { p.RoleLabel }</p>
+						</a>
+					</li>
+				}
+			</ul>
+		}
+	}
+}
+
+templ ProjectOverview(v *Viewer, p ProjectItem) {
+	@Layout(p.Name, v) {
+		@projectHeader(p)
+		<section class="mt-6 grid gap-3 sm:grid-cols-3">
+			@stat("Status", p.Status)
+			@stat("Budget basis", budgetBasisLabel(p.BudgetBasis))
+			@stat("Your role", p.RoleLabel)
+		</section>
+		if p.CanManage {
+			<nav class="mt-6">
+				<a href={ templ.SafeURL("/projects/" + p.ID + "/members") } class="inline-block rounded-md border border-slate-300 bg-white px-4 py-3 hover:bg-slate-100">Team members</a>
+			</nav>
+		}
+		<p class="mt-8 text-sm text-slate-500">Cost heads, BOQ and the budget arrive in Week 2.</p>
+	}
+}
+
+templ ProjectMembers(v *Viewer, p ProjectItem, members []Member) {
+	@Layout("Members · "+p.Name, v) {
+		@projectHeader(p)
+		<h2 class="mt-6 text-lg font-semibold">Team members</h2>
+		<ul class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white" data-testid="member-list">
+			for _, m := range members {
+				<li class="flex items-center justify-between gap-3 px-4 py-3">
+					<div>
+						<p class="font-medium">{ m.Name }</p>
+						<p class="text-sm text-slate-500">{ m.Email }</p>
+					</div>
+					<span class="text-sm text-slate-600">{ m.RoleLabel }</span>
+				</li>
+			}
+		</ul>
+		<p class="mt-2 text-xs text-slate-500">{ fmt.Sprintf("%d members", len(members)) }</p>
+	}
+}
+
+templ projectHeader(p ProjectItem) {
+	<a href="/projects" class="text-sm text-slate-500 hover:underline">← Projects</a>
+	<div class="mt-2 flex flex-wrap items-baseline gap-x-3">
+		<h1 class="text-2xl font-semibold" data-testid="project-name">{ p.Name }</h1>
+		<span class="text-sm text-slate-500">{ p.Code } · { p.Location }</span>
+	</div>
+}
+
+templ stat(label, value string) {
+	<div class="rounded-lg border border-slate-200 bg-white p-4">
+		<p class="text-xs uppercase tracking-wide text-slate-500">{ label }</p>
+		<p class="mt-1 font-medium">{ value }</p>
+	</div>
+}
+
+func budgetBasisLabel(b string) string {
+	if b == "gst_exclusive" {
+		return "Excluding GST"
+	}
+	return "Including GST"
+}

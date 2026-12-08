@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/alexedwards/scs/pgxstore"
+
 	"github.com/piyush1803/construction-budget-management-system/internal/config"
 	"github.com/piyush1803/construction-budget-management-system/internal/db"
 	"github.com/piyush1803/construction-budget-management-system/internal/web"
@@ -51,9 +53,13 @@ func run() error {
 		return err
 	}
 
+	sessionStore := pgxstore.NewWithCleanupInterval(pool, 30*time.Minute)
+	defer sessionStore.StopCleanup()
+	app := web.NewServer(pool, web.Options{SessionStore: sessionStore, SecureCookies: cfg.IsProd()})
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           web.NewServer(pool).Routes(),
+		Handler:           app.Routes(),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

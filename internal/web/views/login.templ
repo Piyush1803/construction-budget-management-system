@@ -1,0 +1,32 @@
+package views
+
+type LoginForm struct {
+	Email string
+	Next  string
+	Error string
+}
+
+templ Login(f LoginForm) {
+	@Layout("Log in", nil) {
+		<section class="mx-auto max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+			<h1 class="text-xl font-semibold">Log in</h1>
+			if f.Error != "" {
+				<p class="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert" data-testid="login-error">{ f.Error }</p>
+			}
+			<form method="post" action="/login" class="mt-4 space-y-4">
+				<input type="hidden" name="next" value={ f.Next }/>
+				<label class="block">
+					<span class="text-sm font-medium text-slate-700">Email</span>
+					<input type="email" name="email" value={ f.Email } required autocomplete="username" autofocus
+						class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-3 text-base focus:border-slate-500 focus:outline-none"/>
+				</label>
+				<label class="block">
+					<span class="text-sm font-medium text-slate-700">Password</span>
+					<input type="password" name="password" required autocomplete="current-password"
+						class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-3 text-base focus:border-slate-500 focus:outline-none"/>
+				</label>
+				<button type="submit" class="w-full rounded-md bg-slate-900 px-4 py-3 font-medium text-white hover:bg-slate-700">Log in</button>
+			</form>
+		</section>
+	}
+}

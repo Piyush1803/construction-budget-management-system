@@ -11,12 +11,13 @@ The full research, domain rules and 8-week build plan are in [docs/research-repo
 You need Go (the version in `go.mod`), Docker, GNU make and a POSIX shell (Git Bash works on Windows).
 
 ```sh
-cp .env.example .env      # then set POSTGRES_PASSWORD (and the same value in the two URLs)
-make tools                # downloads the Tailwind CLI into bin/
-make dev                  # starts Postgres + Gotenberg, generates code, runs the app
+cp .env.example .env      # set POSTGRES_PASSWORD (same value in the two URLs) and SEED_PASSWORD
+make tools                # downloads the Tailwind CLI and sqlc into bin/
+make db-up seed           # starts Postgres + Gotenberg, loads the demo logins and projects
+make dev                  # generates code and runs the app
 ```
 
-Open http://localhost:8080. The home page shows the organisation name read from Postgres. http://localhost:8080/healthz returns `ok` when the database is reachable.
+Open http://localhost:8080 and log in as `owner@cbms.demo`, `pm@cbms.demo`, `supervisor@cbms.demo` or `admin@cbms.demo`. Every demo login uses the password in your `SEED_PASSWORD`. http://localhost:8080/healthz returns `ok` when the database is reachable.
 
 ## Common tasks
 
@@ -47,4 +48,7 @@ Generated code (`*_templ.go`, `internal/db/dbgen/`) is committed. CI fails if it
 
 ## Status
 
-Week 0 (setup) is done. See the week-by-week table in section 5 of the research report.
+- **Week 0 (setup):** done.
+- **Week 1:** done. This covers the full schema (migrations 00002–00006), the money helper (₹1,23,45,678.90 and ₹14.20 L), login and logout, roles, and project-membership checks.
+
+See the week-by-week table in section 5 of the research report.

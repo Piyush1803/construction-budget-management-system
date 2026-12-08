@@ -13,5 +13,16 @@ sql:
         overrides:
           - db_type: "uuid"
             go_type: "github.com/google/uuid.UUID"
+          - db_type: "uuid"
+            nullable: true
+            go_type: "github.com/google/uuid.NullUUID"
           - db_type: "timestamptz"
             go_type: "time.Time"
+          - db_type: "date"
+            go_type: "time.Time"
+          # Quantities, rates and percentages. pgx gets the codec in db.Connect.
+          - db_type: "pg_catalog.numeric"
+            go_type: "github.com/shopspring/decimal.Decimal"
+          - db_type: "pg_catalog.numeric"
+            nullable: true
+            go_type: "github.com/shopspring/decimal.NullDecimal"

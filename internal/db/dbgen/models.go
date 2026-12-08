@@ -8,11 +8,330 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/shopspring/decimal"
 )
+
+type Alert struct {
+	ID              uuid.UUID          `json:"id"`
+	ProjectID       uuid.UUID          `json:"project_id"`
+	RuleType        string             `json:"rule_type"`
+	ScopeType       string             `json:"scope_type"`
+	ScopeID         uuid.UUID          `json:"scope_id"`
+	Level           string             `json:"level"`
+	DedupeKey       string             `json:"dedupe_key"`
+	Metric          []byte             `json:"metric"`
+	Status          string             `json:"status"`
+	FirstFiredAt    time.Time          `json:"first_fired_at"`
+	LastEvaluatedAt time.Time          `json:"last_evaluated_at"`
+	AcknowledgedBy  uuid.NullUUID      `json:"acknowledged_by"`
+	AcknowledgedAt  pgtype.Timestamptz `json:"acknowledged_at"`
+	ResolvedAt      pgtype.Timestamptz `json:"resolved_at"`
+}
+
+type AlertRule struct {
+	ID         uuid.UUID     `json:"id"`
+	ProjectID  uuid.NullUUID `json:"project_id"`
+	CostHeadID uuid.NullUUID `json:"cost_head_id"`
+	RuleType   string        `json:"rule_type"`
+	Params     []byte        `json:"params"`
+	Enabled    bool          `json:"enabled"`
+	CreatedAt  time.Time     `json:"created_at"`
+	UpdatedAt  time.Time     `json:"updated_at"`
+}
+
+type Area struct {
+	ID        uuid.UUID     `json:"id"`
+	ProjectID uuid.UUID     `json:"project_id"`
+	ParentID  uuid.NullUUID `json:"parent_id"`
+	Name      string        `json:"name"`
+	Sort      int32         `json:"sort"`
+	CreatedAt time.Time     `json:"created_at"`
+	UpdatedAt time.Time     `json:"updated_at"`
+}
+
+type Attachment struct {
+	ID           uuid.UUID     `json:"id"`
+	OrgID        uuid.UUID     `json:"org_id"`
+	Path         string        `json:"path"`
+	OriginalName string        `json:"original_name"`
+	Mime         string        `json:"mime"`
+	SizeBytes    int64         `json:"size_bytes"`
+	Sha256       string        `json:"sha256"`
+	UploadedBy   uuid.NullUUID `json:"uploaded_by"`
+	CreatedAt    time.Time     `json:"created_at"`
+}
+
+type Attendance struct {
+	ID               uuid.UUID     `json:"id"`
+	ProjectID        uuid.UUID     `json:"project_id"`
+	AreaID           uuid.UUID     `json:"area_id"`
+	BoqItemID        uuid.NullUUID `json:"boq_item_id"`
+	TradeID          uuid.UUID     `json:"trade_id"`
+	WorkDate         time.Time     `json:"work_date"`
+	Headcount        int32         `json:"headcount"`
+	ThekedarVendorID uuid.NullUUID `json:"thekedar_vendor_id"`
+	RecordedBy       uuid.NullUUID `json:"recorded_by"`
+	ClientUuid       uuid.UUID     `json:"client_uuid"`
+	CreatedAt        time.Time     `json:"created_at"`
+}
+
+type AuditLog struct {
+	ID        int64         `json:"id"`
+	OrgID     uuid.UUID     `json:"org_id"`
+	ProjectID uuid.NullUUID `json:"project_id"`
+	UserID    uuid.NullUUID `json:"user_id"`
+	Entity    string        `json:"entity"`
+	EntityID  uuid.UUID     `json:"entity_id"`
+	Action    string        `json:"action"`
+	Reason    string        `json:"reason"`
+	Before    []byte        `json:"before"`
+	After     []byte        `json:"after"`
+	At        time.Time     `json:"at"`
+}
+
+type BoqItem struct {
+	ID          uuid.UUID       `json:"id"`
+	ProjectID   uuid.UUID       `json:"project_id"`
+	CostHeadID  uuid.UUID       `json:"cost_head_id"`
+	AreaID      uuid.NullUUID   `json:"area_id"`
+	Code        string          `json:"code"`
+	Description string          `json:"description"`
+	Unit        string          `json:"unit"`
+	Qty         decimal.Decimal `json:"qty"`
+	RatePaise   int64           `json:"rate_paise"`
+	AmountPaise int64           `json:"amount_paise"`
+	DsrRef      pgtype.Text     `json:"dsr_ref"`
+	Sort        int32           `json:"sort"`
+	CreatedAt   time.Time       `json:"created_at"`
+	UpdatedAt   time.Time       `json:"updated_at"`
+}
+
+type BudgetChange struct {
+	ID             uuid.UUID          `json:"id"`
+	ProjectID      uuid.UUID          `json:"project_id"`
+	Type           string             `json:"type"`
+	RefNo          string             `json:"ref_no"`
+	FromCostHeadID uuid.NullUUID      `json:"from_cost_head_id"`
+	ToCostHeadID   uuid.UUID          `json:"to_cost_head_id"`
+	BoqItemID      uuid.NullUUID      `json:"boq_item_id"`
+	AmountPaise    int64              `json:"amount_paise"`
+	Reason         string             `json:"reason"`
+	Status         string             `json:"status"`
+	RequestedBy    uuid.NullUUID      `json:"requested_by"`
+	DecidedBy      uuid.NullUUID      `json:"decided_by"`
+	DecidedAt      pgtype.Timestamptz `json:"decided_at"`
+	CreatedAt      time.Time          `json:"created_at"`
+	UpdatedAt      time.Time          `json:"updated_at"`
+}
+
+type BudgetLine struct {
+	ID          uuid.UUID     `json:"id"`
+	ProjectID   uuid.UUID     `json:"project_id"`
+	VersionID   uuid.UUID     `json:"version_id"`
+	CostHeadID  uuid.UUID     `json:"cost_head_id"`
+	BoqItemID   uuid.NullUUID `json:"boq_item_id"`
+	AmountPaise int64         `json:"amount_paise"`
+}
+
+type BudgetVersion struct {
+	ID         uuid.UUID          `json:"id"`
+	ProjectID  uuid.UUID          `json:"project_id"`
+	VersionNo  int32              `json:"version_no"`
+	Label      string             `json:"label"`
+	ApprovedBy uuid.NullUUID      `json:"approved_by"`
+	ApprovedAt pgtype.Timestamptz `json:"approved_at"`
+	CreatedAt  time.Time          `json:"created_at"`
+}
+
+type Commitment struct {
+	ID          uuid.UUID     `json:"id"`
+	ProjectID   uuid.UUID     `json:"project_id"`
+	VendorID    uuid.UUID     `json:"vendor_id"`
+	CostHeadID  uuid.UUID     `json:"cost_head_id"`
+	BoqItemID   uuid.NullUUID `json:"boq_item_id"`
+	Kind        string        `json:"kind"`
+	RefNo       string        `json:"ref_no"`
+	CommitDate  time.Time     `json:"commit_date"`
+	Description string        `json:"description"`
+	AmountPaise int64         `json:"amount_paise"`
+	Status      string        `json:"status"`
+	CreatedBy   uuid.NullUUID `json:"created_by"`
+	CreatedAt   time.Time     `json:"created_at"`
+	UpdatedAt   time.Time     `json:"updated_at"`
+}
+
+type CostEntry struct {
+	ID                   uuid.UUID       `json:"id"`
+	ProjectID            uuid.UUID       `json:"project_id"`
+	CostHeadID           uuid.UUID       `json:"cost_head_id"`
+	BoqItemID            uuid.NullUUID   `json:"boq_item_id"`
+	AreaID               uuid.NullUUID   `json:"area_id"`
+	CommitmentID         uuid.NullUUID   `json:"commitment_id"`
+	VendorID             uuid.NullUUID   `json:"vendor_id"`
+	Kind                 string          `json:"kind"`
+	RefNo                string          `json:"ref_no"`
+	RaBillNo             pgtype.Int4     `json:"ra_bill_no"`
+	EntryDate            time.Time       `json:"entry_date"`
+	Description          string          `json:"description"`
+	TaxablePaise         int64           `json:"taxable_paise"`
+	GstRate              decimal.Decimal `json:"gst_rate"`
+	GstPaise             int64           `json:"gst_paise"`
+	TdsRate              decimal.Decimal `json:"tds_rate"`
+	TdsPaise             int64           `json:"tds_paise"`
+	RetentionPaise       int64           `json:"retention_paise"`
+	OtherDeductionsPaise int64           `json:"other_deductions_paise"`
+	NetPayablePaise      int64           `json:"net_payable_paise"`
+	PaidPaise            int64           `json:"paid_paise"`
+	AttachmentID         uuid.NullUUID   `json:"attachment_id"`
+	ClientUuid           uuid.UUID       `json:"client_uuid"`
+	CreatedBy            uuid.NullUUID   `json:"created_by"`
+	CreatedAt            time.Time       `json:"created_at"`
+	UpdatedAt            time.Time       `json:"updated_at"`
+}
+
+type CostHead struct {
+	ID                   uuid.UUID       `json:"id"`
+	ProjectID            uuid.UUID       `json:"project_id"`
+	ParentID             uuid.NullUUID   `json:"parent_id"`
+	Code                 string          `json:"code"`
+	Name                 string          `json:"name"`
+	NameHi               string          `json:"name_hi"`
+	Sort                 int32           `json:"sort"`
+	WarnPct              decimal.Decimal `json:"warn_pct"`
+	HighPct              decimal.Decimal `json:"high_pct"`
+	ForecastTolerancePct decimal.Decimal `json:"forecast_tolerance_pct"`
+	IsContingency        bool            `json:"is_contingency"`
+	CreatedAt            time.Time       `json:"created_at"`
+	UpdatedAt            time.Time       `json:"updated_at"`
+}
+
+type LabourNorm struct {
+	ID             uuid.UUID       `json:"id"`
+	OrgID          uuid.UUID       `json:"org_id"`
+	ActivityCode   string          `json:"activity_code"`
+	Description    string          `json:"description"`
+	Unit           string          `json:"unit"`
+	TradeID        uuid.UUID       `json:"trade_id"`
+	MandaysPerUnit decimal.Decimal `json:"mandays_per_unit"`
+	Source         string          `json:"source"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
+}
+
+type LabourPlanLine struct {
+	ID               uuid.UUID       `json:"id"`
+	ProjectID        uuid.UUID       `json:"project_id"`
+	AreaID           uuid.NullUUID   `json:"area_id"`
+	BoqItemID        uuid.UUID       `json:"boq_item_id"`
+	TradeID          uuid.UUID       `json:"trade_id"`
+	PlannedQty       decimal.Decimal `json:"planned_qty"`
+	PlannedMandays   decimal.Decimal `json:"planned_mandays"`
+	PlannedCostPaise int64           `json:"planned_cost_paise"`
+	GeneratedAt      time.Time       `json:"generated_at"`
+}
+
+type Notification struct {
+	ID        uuid.UUID          `json:"id"`
+	AlertID   uuid.UUID          `json:"alert_id"`
+	UserID    uuid.UUID          `json:"user_id"`
+	Channel   string             `json:"channel"`
+	Status    string             `json:"status"`
+	SentAt    pgtype.Timestamptz `json:"sent_at"`
+	Error     pgtype.Text        `json:"error"`
+	CreatedAt time.Time          `json:"created_at"`
+}
 
 type Org struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type ProgressMeasurement struct {
+	ID         uuid.UUID       `json:"id"`
+	ProjectID  uuid.UUID       `json:"project_id"`
+	BoqItemID  uuid.UUID       `json:"boq_item_id"`
+	AreaID     uuid.NullUUID   `json:"area_id"`
+	MeasuredOn time.Time       `json:"measured_on"`
+	QtyDone    decimal.Decimal `json:"qty_done"`
+	Note       string          `json:"note"`
+	RecordedBy uuid.NullUUID   `json:"recorded_by"`
+	ClientUuid uuid.UUID       `json:"client_uuid"`
+	CreatedAt  time.Time       `json:"created_at"`
+}
+
+type Project struct {
+	ID          uuid.UUID   `json:"id"`
+	OrgID       uuid.UUID   `json:"org_id"`
+	Code        string      `json:"code"`
+	Name        string      `json:"name"`
+	Location    string      `json:"location"`
+	StartDate   pgtype.Date `json:"start_date"`
+	EndDate     pgtype.Date `json:"end_date"`
+	BudgetBasis string      `json:"budget_basis"`
+	Status      string      `json:"status"`
+	CreatedAt   time.Time   `json:"created_at"`
+	UpdatedAt   time.Time   `json:"updated_at"`
+}
+
+type ProjectMember struct {
+	ProjectID uuid.UUID `json:"project_id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Role      string    `json:"role"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type Session struct {
+	Token  string    `json:"token"`
+	Data   []byte    `json:"data"`
+	Expiry time.Time `json:"expiry"`
+}
+
+type Trade struct {
+	ID        uuid.UUID `json:"id"`
+	OrgID     uuid.UUID `json:"org_id"`
+	Name      string    `json:"name"`
+	NameHi    string    `json:"name_hi"`
+	Skill     string    `json:"skill"`
+	Sort      int32     `json:"sort"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type User struct {
+	ID           uuid.UUID          `json:"id"`
+	OrgID        uuid.UUID          `json:"org_id"`
+	Name         string             `json:"name"`
+	Email        string             `json:"email"`
+	Phone        pgtype.Text        `json:"phone"`
+	PasswordHash string             `json:"password_hash"`
+	Locale       string             `json:"locale"`
+	IsAdmin      bool               `json:"is_admin"`
+	IsActive     bool               `json:"is_active"`
+	LastLoginAt  pgtype.Timestamptz `json:"last_login_at"`
+	CreatedAt    time.Time          `json:"created_at"`
+	UpdatedAt    time.Time          `json:"updated_at"`
+}
+
+type Vendor struct {
+	ID        uuid.UUID   `json:"id"`
+	OrgID     uuid.UUID   `json:"org_id"`
+	Name      string      `json:"name"`
+	Type      string      `json:"type"`
+	Gstin     pgtype.Text `json:"gstin"`
+	Pan       pgtype.Text `json:"pan"`
+	Phone     pgtype.Text `json:"phone"`
+	CreatedAt time.Time   `json:"created_at"`
+	UpdatedAt time.Time   `json:"updated_at"`
+}
+
+type WageRate struct {
+	ID            uuid.UUID `json:"id"`
+	ProjectID     uuid.UUID `json:"project_id"`
+	TradeID       uuid.UUID `json:"trade_id"`
+	DailyPaise    int64     `json:"daily_paise"`
+	EffectiveFrom time.Time `json:"effective_from"`
+	CreatedAt     time.Time `json:"created_at"`
 }
