@@ -90,21 +90,38 @@ type AuditLog struct {
 	At        time.Time     `json:"at"`
 }
 
+type BoqImport struct {
+	ID           uuid.UUID          `json:"id"`
+	ProjectID    uuid.UUID          `json:"project_id"`
+	FileName     string             `json:"file_name"`
+	FileSha256   string             `json:"file_sha256"`
+	File         []byte             `json:"file"`
+	Mapping      []byte             `json:"mapping"`
+	Status       string             `json:"status"`
+	RowsImported int32              `json:"rows_imported"`
+	RowsRejected int32              `json:"rows_rejected"`
+	TotalPaise   int64              `json:"total_paise"`
+	CreatedBy    uuid.NullUUID      `json:"created_by"`
+	CreatedAt    time.Time          `json:"created_at"`
+	CommittedAt  pgtype.Timestamptz `json:"committed_at"`
+}
+
 type BoqItem struct {
-	ID          uuid.UUID       `json:"id"`
-	ProjectID   uuid.UUID       `json:"project_id"`
-	CostHeadID  uuid.UUID       `json:"cost_head_id"`
-	AreaID      uuid.NullUUID   `json:"area_id"`
-	Code        string          `json:"code"`
-	Description string          `json:"description"`
-	Unit        string          `json:"unit"`
-	Qty         decimal.Decimal `json:"qty"`
-	RatePaise   int64           `json:"rate_paise"`
-	AmountPaise int64           `json:"amount_paise"`
-	DsrRef      pgtype.Text     `json:"dsr_ref"`
-	Sort        int32           `json:"sort"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	ID             uuid.UUID       `json:"id"`
+	ProjectID      uuid.UUID       `json:"project_id"`
+	CostHeadID     uuid.UUID       `json:"cost_head_id"`
+	AreaID         uuid.NullUUID   `json:"area_id"`
+	Code           string          `json:"code"`
+	Description    string          `json:"description"`
+	Unit           string          `json:"unit"`
+	Qty            decimal.Decimal `json:"qty"`
+	RatePaise      int64           `json:"rate_paise"`
+	AmountPaise    int64           `json:"amount_paise"`
+	DsrRef         pgtype.Text     `json:"dsr_ref"`
+	Sort           int32           `json:"sort"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
+	SourceImportID uuid.NullUUID   `json:"source_import_id"`
 }
 
 type BudgetChange struct {
@@ -123,6 +140,7 @@ type BudgetChange struct {
 	DecidedAt      pgtype.Timestamptz `json:"decided_at"`
 	CreatedAt      time.Time          `json:"created_at"`
 	UpdatedAt      time.Time          `json:"updated_at"`
+	ClientUuid     uuid.UUID          `json:"client_uuid"`
 }
 
 type BudgetLine struct {

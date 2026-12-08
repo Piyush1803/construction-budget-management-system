@@ -2,6 +2,21 @@
 
 Newest first. Each entry gives what was decided, why, and what would make us revisit it.
 
+## 2026-12-08 — Week 3: Excel BOQ import, original budget, variations and transfers
+
+- **Migration 00007** adds `boq_imports` (the uploaded file, its mapping and outcome), `boq_items.source_import_id`, and `budget_changes.client_uuid` (unique) so a double-tapped "Request change" creates one request. Please review it.
+- **Import flow: upload → map columns → preview → commit.** The uploaded `.xlsx` is stored in Postgres (≤ 5 MB) so preview and commit read the same bytes and an import stays traceable (file name, SHA-256, who, when). The commit re-parses the stored file with the posted mapping inside one transaction; it never trusts numbers from the preview page. Committing twice is a no-op.
+- **Mapping is suggested, not assumed.** The header row is the row in the first 30 with the most recognised headings ("S.No", "Description of Item", "Qty", "Rate (Rs)", "Amount"…). The user can change sheet, header row and every column; HTMX re-renders the preview on each change.
+- **Row rules:** a line with neither quantity nor rate is a heading or total and is skipped. Every other line must have item no., description, unit, quantity (≤ 3 decimals, not negative), rate (≤ 2 decimals, not negative) and a cost head (from a cost-head column by code or name, or a default head). Duplicate item nos. (in the file or already in the BOQ) are errors. All problems of a row are listed with its Excel row number; bad rows are not imported, good rows are.
+- **"Totals match Excel to the paisa":** values are read raw, not display-formatted, and float noise such as `12.345000000000001` is accepted only within 10⁻⁶ of a value with the allowed decimals; more real decimals are an error, never silently rounded. If an Amount column is mapped, each row's amount must equal qty × rate to the paisa, and the preview shows both totals.
+- **Upload safety:** 5 MB body limit, zip limits (100 MB unpacked, 50 MB per XML part), 5,000 rows, 60 columns, 20 sheets. Formulas are not evaluated; their cached values are read.
+- **One audit row per import** (file, row counts, total, SHA-256), not 300; each item points back to its import.
+- **Template and export** use the same layout the importer recognises, with a "Cost heads" sheet of valid codes. Amounts are written as values, not formulas, so a downloaded file imports correctly without being opened in Excel first. Any member can download; only managers import.
+- **Original budget (version 1) is a copy of the BOQ** taken when the owner approves it. Lump sums (contingency, approvals, consultants) are BOQ items with unit LS. After approval the BOQ is locked (add, edit, delete and import are refused); every later change is a variation or a transfer. Revisit if the client needs to correct BOQ typos after approval.
+- **RB = OB + approved variations + transfers in − transfers out** (`domain.RevisedBudget`, table-tested). Sub-heads roll up into their parent; the project total sums heads once.
+- **Who decides:** owners and PMs see the budget and request changes; only the owner (or an org admin) approves the original budget and approves or rejects changes. Supervisors and viewers do not see the budget. An owner may approve their own request, as small builders do.
+- **Approval re-checks against the current budget** with the project row locked (`SELECT … FOR UPDATE`): a transfer cannot exceed the source head's revised budget, and an omission cannot take a head below zero. The same lock serialises BOQ writes, imports and the budget approval, so the BOQ cannot change while it is being copied.
+
 ## 2026-12-08 — Week 2: project setup, cost heads, areas and BOQ
 
 - **Any logged-in user can create a project and becomes its owner.** The plan's check is "an owner creates a project", and a builder's owner is usually the person setting it up. Revisit if an org wants only admins to create projects.

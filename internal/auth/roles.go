@@ -45,3 +45,7 @@ func (r Role) In(allowed ...Role) bool {
 
 // Managers may see members, budgets and every report of a project.
 var Managers = []Role{RoleOwner, RolePM}
+
+// Approvers may approve the original budget and budget changes. A PM may
+// request a change; the owner (or an org admin) decides it.
+var Approvers = []Role{RoleOwner}

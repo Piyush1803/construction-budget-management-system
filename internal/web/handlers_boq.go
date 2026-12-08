@@ -37,7 +37,12 @@ func (s *Server) renderBOQ(w http.ResponseWriter, r *http.Request, status int, m
 		return
 	}
 
-	d := views.BOQ{Project: projectItem(pa.Project, pa.Role), CanEdit: canEdit(pa), Areas: areaOptions(areas, -1)}
+	lock, err := boqLockMessage(ctx, s.q, pa.Project.ID)
+	if err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	d := views.BOQ{Project: projectItem(pa.Project, pa.Role), CanEdit: canEdit(pa) && lock == "", Locked: lock, Areas: areaOptions(areas, -1)}
 	areaName := map[uuid.UUID]string{}
 	for _, a := range areas {
 		areaName[a.ID] = a.Name
@@ -188,6 +193,9 @@ func (s *Server) handleCreateBOQItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := s.inTx(r.Context(), func(q *dbgen.Queries) error {
+		if err := lockedBOQ(r.Context(), q, pa.Project.ID); err != nil {
+			return err
+		}
 		it, err := q.CreateBOQItem(r.Context(), dbgen.CreateBOQItemParams{
 			ProjectID: pa.Project.ID, CostHeadID: in.CostHead, AreaID: in.Area, Code: in.Code,
 			Description: in.Description, Unit: in.Unit, Qty: in.Qty, RatePaise: int64(in.Rate),
@@ -226,6 +234,9 @@ func (s *Server) handleUpdateBOQItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := s.inTx(r.Context(), func(q *dbgen.Queries) error {
+		if err := lockedBOQ(r.Context(), q, pa.Project.ID); err != nil {
+			return err
+		}
 		before, err := q.GetBOQItem(r.Context(), dbgen.GetBOQItemParams{ProjectID: pa.Project.ID, ID: id})
 		if err != nil {
 			return err
@@ -261,6 +272,9 @@ func (s *Server) handleDeleteBOQItem(w http.ResponseWriter, r *http.Request) {
 	}
 	pa := currentProject(r.Context())
 	err := s.inTx(r.Context(), func(q *dbgen.Queries) error {
+		if err := lockedBOQ(r.Context(), q, pa.Project.ID); err != nil {
+			return err
+		}
 		it, err := q.DeleteBOQItem(r.Context(), dbgen.DeleteBOQItemParams{ProjectID: pa.Project.ID, ID: id})
 		if err != nil {
 			return err

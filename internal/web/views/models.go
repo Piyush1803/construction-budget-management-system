@@ -100,6 +100,7 @@ type BOQ struct {
 	Areas   []Option
 	Total   string
 	Error   string
+	Locked  string // non-empty once the original budget is approved
 }
 
 type AuditRow struct {
@@ -132,4 +133,94 @@ func indent(depth int) string {
 	default:
 		return "pl-12 pr-4"
 	}
+}
+
+// ImportSummary is one past upload on the import page.
+type ImportSummary struct {
+	ID, FileName, Status, By, At string
+	Imported, Rejected           int
+	Total                        string
+}
+
+type ImportUpload struct {
+	Project ProjectItem
+	Locked  string // non-empty: the BOQ is frozen and cannot be imported into
+	Recent  []ImportSummary
+	Error   string
+}
+
+// MapField is one field of the column-mapping form.
+type MapField struct {
+	Field, Label string
+	Required     bool
+	Col          string // selected column index as a string, "" = not mapped
+}
+
+type ImportRowError struct {
+	Line              int
+	Code, Description string
+	Problems          string
+}
+
+type ImportPreview struct {
+	Project         ProjectItem
+	ImportID        string
+	FileName        string
+	Status          string
+	Sheets          []string
+	Sheet           string
+	HeaderRow       int
+	Columns         []Option // "C · Qty"
+	Fields          []MapField
+	Heads           []Option
+	DefaultHead     string
+	Missing         []string // required fields not mapped
+	Good, Bad, Skip int
+	Total           string
+	FileTotal       string
+	HasAmount       bool
+	TotalsMatch     bool
+	Errors          []ImportRowError
+	Sample          []BOQRow
+	Locked          string
+	Error           string
+}
+
+// Ready reports whether the mapping is complete enough to commit.
+func (p ImportPreview) Ready() bool {
+	return len(p.Missing) == 0 && p.Good > 0 && p.Status == "uploaded" && p.Locked == ""
+}
+
+type BudgetRow struct {
+	ID, Code, Name              string
+	Depth                       int
+	OB, Variations, In, Out, RB string
+	Pending                     string
+	IsContingency               bool
+}
+
+type ChangeRow struct {
+	ID, Type, Ref, From, To, Amount, Reason string
+	Status, RequestedBy, DecidedBy, When    string
+}
+
+type ChangeForm struct {
+	ClientUUID, Type, From, To, Amount, Reason, RefNo string
+	Errors                                            FormErrors
+}
+
+type Budget struct {
+	Project    ProjectItem
+	Frozen     bool
+	FrozenInfo string
+	BOQTotal   string
+	CanFreeze  bool
+	CanRequest bool
+	CanDecide  bool
+	Rows       []BudgetRow
+	Total      BudgetRow
+	Changes    []ChangeRow
+	Form       ChangeForm
+	Heads      []Option
+	Error      string
 }

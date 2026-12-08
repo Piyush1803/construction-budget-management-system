@@ -49,6 +49,7 @@ templ projectNav(p ProjectItem, active string) {
 			@navTab(p, "/boq", "BOQ", active)
 			@navTab(p, "/areas", "Areas", active)
 			if p.CanManage {
+				@navTab(p, "/budget", "Budget", active)
 				@navTab(p, "/members", "Team", active)
 				@navTab(p, "/audit", "Audit log", active)
 				@navTab(p, "/settings", "Settings", active)

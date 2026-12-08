@@ -89,6 +89,22 @@ func (s *Server) Routes() http.Handler {
 	app.Handle("POST /projects/{projectID}/boq", s.requireProject(auth.Managers, s.handleCreateBOQItem))
 	app.Handle("POST /projects/{projectID}/boq/{itemID}", s.requireProject(auth.Managers, s.handleUpdateBOQItem))
 	app.Handle("POST /projects/{projectID}/boq/{itemID}/delete", s.requireProject(auth.Managers, s.handleDeleteBOQItem))
+	app.Handle("GET /projects/{projectID}/boq.xlsx", s.requireProject(nil, s.handleBOQExport(false)))
+	app.Handle("GET /projects/{projectID}/boq/template.xlsx", s.requireProject(nil, s.handleBOQExport(true)))
+
+	// Excel import: upload -> map columns and preview -> commit.
+	app.Handle("GET /projects/{projectID}/boq/import", s.requireProject(auth.Managers, s.handleImportForm))
+	app.Handle("POST /projects/{projectID}/boq/import", s.requireProject(auth.Managers, s.handleImportUpload))
+	app.Handle("GET /projects/{projectID}/boq/import/{importID}", s.requireProject(auth.Managers, s.handleImportPreview))
+	app.Handle("POST /projects/{projectID}/boq/import/{importID}/commit", s.requireProject(auth.Managers, s.handleImportCommit))
+	app.Handle("POST /projects/{projectID}/boq/import/{importID}/cancel", s.requireProject(auth.Managers, s.handleImportCancel))
+
+	// Budget: managers see it and request changes; the owner approves.
+	app.Handle("GET /projects/{projectID}/budget", s.requireProject(auth.Managers, s.handleBudget))
+	app.Handle("POST /projects/{projectID}/budget/freeze", s.requireProject(auth.Approvers, s.handleFreezeBudget))
+	app.Handle("POST /projects/{projectID}/budget/changes", s.requireProject(auth.Managers, s.handleRequestChange))
+	app.Handle("POST /projects/{projectID}/budget/changes/{changeID}/approve", s.requireProject(auth.Approvers, s.handleDecideChange(true)))
+	app.Handle("POST /projects/{projectID}/budget/changes/{changeID}/reject", s.requireProject(auth.Approvers, s.handleDecideChange(false)))
 	app.HandleFunc("/", s.handleNotFound)
 
 	csrf := http.NewCrossOriginProtection()

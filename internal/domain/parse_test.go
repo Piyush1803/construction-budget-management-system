@@ -60,3 +60,33 @@ func TestCheckThresholds(t *testing.T) {
 		}
 	}
 }
+
+func TestParseSheetNumber(t *testing.T) {
+	ok := []struct {
+		in     string
+		places int32
+		want   string
+	}{
+		{"12.5", 3, "12.5"},
+		{"12.345000000000001", 3, "12.345"},
+		{"0.30000000000000004", 2, "0.3"},
+		{"6500.499999999999", 2, "6500.5"},
+		{"1,23,456.75", 2, "123456.75"},
+		{"₹ 72,000", 2, "72000"},
+		{"Rs. 500", 2, "500"},
+		{"1.5E+3", 2, "1500"},
+		{"-25", 2, "-25"},
+		{" 7 ", 0, "7"},
+	}
+	for _, tt := range ok {
+		got, err := ParseSheetNumber(tt.in, tt.places)
+		if err != nil || !got.Equal(decimal.RequireFromString(tt.want)) {
+			t.Errorf("ParseSheetNumber(%q,%d) = %v, %v; want %s", tt.in, tt.places, got, err, tt.want)
+		}
+	}
+	for _, in := range []string{"", "abc", "12.3456", "1/2", "12 cum", "NaN", "Inf", "1e400"} {
+		if _, err := ParseSheetNumber(in, 3); err == nil {
+			t.Errorf("ParseSheetNumber(%q) should fail", in)
+		}
+	}
+}
