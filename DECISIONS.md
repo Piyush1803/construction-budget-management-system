@@ -2,6 +2,43 @@
 
 Newest first. Each entry gives what was decided, why, and what would make us revisit it.
 
+## 2026-12-08 — Week 4: commitments, cost entries, progress and the forecast
+
+- **Migration 00008** adds `forecast_overrides` (the PM's own ETC per cost head, with a note; earlier values live in the audit log), `commitments.client_uuid` (unique, so a double-tapped "Save commitment" creates one order) and an index on cost entries by BOQ item. The tables for vendors, commitments, cost entries, attachments and progress came with 00004. Please review it.
+- **Actual = certified/booked cost, not paid** (§2.2). A bill adds its taxable value, plus GST only when the project's budget basis is GST-inclusive. TDS, retention and other deductions change what is paid, not what the work cost. `paid` is recorded for cash flow and does not affect the report.
+- **Bill arithmetic** (`domain.ComputeBill`, table-tested): GST, TDS and retention are each taxable × rate, rounded to the paisa; net payable = taxable + GST − TDS − retention − other. Rates are entered on each bill because they differ by item and change over time. Retention is taken on the taxable value. A negative taxable value is a credit note: it carries GST but no TDS, retention or other deductions. Revisit if the client's contracts take retention on the GST-inclusive value.
+- **Commitments:**
+  - Committed = open and closed orders, excluding cancelled ones.
+  - Not billed = for open orders only, the order value minus the cost billed against it, never below zero. Closing an order says no more bills will come.
+  - Order values are entered on the project's budget basis.
+  - Orders cannot be edited yet: cancel and re-enter. Revisit when amendments become common.
+- **Where costs go:**
+  - Costs and orders are booked on heads without sub-heads.
+  - A BOQ item decides its head. An order decides its head, BOQ item and vendor.
+  - A bill that contradicts its order is refused, not silently corrected.
+  - A bill against a cancelled order is refused.
+- **Forecast** (`domain.ForecastHead`, table-tested, §2.2):
+  - **Quantity-based:** once an item has at least 10% of its quantity measured and some cost booked, its ETC = remaining qty × cost per unit so far, but never less than what is still ordered on it.
+  - **Rest of the head:** the remaining budget, actual and orders are forecast with max(RB − A, not billed).
+  - **Manual:** a PM's ETC replaces the calculation for that head, with a note shown on the report.
+  - EAC = A + ETC and VAC = RB − EAC.
+  - This is what makes the steel rate drift show as an overrun before the money is spent.
+  - Parents sum their sub-heads, and overrides are allowed only on heads without sub-heads.
+- **Progress** comes from measurements: each one records the quantity done since the last, as in the measurement book. A head's progress % is weighted by BOQ budget. Only managers delete measurements and cost entries; both deletions are audited. A deleted entry's attachment is no longer served.
+- **Who does what:**
+  - Owner, PM and supervisor record bills and progress; viewers only read.
+  - Only managers see the cost report and commitments, and manage vendors.
+  - Vendors belong to the organisation, so every project shares them.
+  - A GSTIN must match its PAN (characters 3–12).
+- **Bill copies:**
+  - Uploads are photos (JPEG, PNG, WebP) or PDFs up to 10 MB.
+  - The type is sniffed from the bytes, not taken from the upload.
+  - Files are stored under `ATTACHMENT_DIR` (default `data/attachments`, git-ignored) with a random name.
+  - Files are served only to members of the project whose cost entry uses them, with `Content-Security-Policy: sandbox`.
+  - A retried form leaves no orphan file or row.
+  - Revisit for S3-compatible storage at deploy time (Week 8).
+- **"Matches a hand-calculated spreadsheet":** the seed project arrives in Week 7, so Week 4 is checked against a cut-down seed scenario: the report's sample BOQ with steel at ₹78,000/MT against ₹72,000. It is worked by hand in `docs/week4-cost-report-check.md`. `TestCostReportMatchesHandCalculation` enters it through the forms and compares every cell to the paisa.
+
 ## 2026-12-08 — Week 3: Excel BOQ import, original budget, variations and transfers
 
 - **Migration 00007** adds `boq_imports` (the uploaded file, its mapping and outcome), `boq_items.source_import_id`, and `budget_changes.client_uuid` (unique) so a double-tapped "Request change" creates one request. Please review it.

@@ -49,3 +49,6 @@ var Managers = []Role{RoleOwner, RolePM}
 // Approvers may approve the original budget and budget changes. A PM may
 // request a change; the owner (or an org admin) decides it.
 var Approvers = []Role{RoleOwner}
+
+// Recorders may record bills, expenses and progress from site. Viewers only read.
+var Recorders = []Role{RoleOwner, RolePM, RoleSupervisor}

@@ -62,11 +62,17 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	store := pgxstore.NewWithCleanupInterval(pool, 0)
-	fx.srv = httptest.NewServer(web.NewServer(pool, web.Options{SessionStore: store}).Routes())
+	files, err := os.MkdirTemp("", "cbms-attachments-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "attachment dir:", err)
+		os.Exit(1)
+	}
+	fx.srv = httptest.NewServer(web.NewServer(pool, web.Options{SessionStore: store, AttachmentDir: files}).Routes())
 
 	code := m.Run()
 	fx.srv.Close()
 	pool.Close()
+	_ = os.RemoveAll(files)
 	os.Exit(code)
 }
 

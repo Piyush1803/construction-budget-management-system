@@ -24,6 +24,8 @@ type Options struct {
 	SessionStore scs.Store
 	// SecureCookies marks the session cookie Secure; true behind HTTPS.
 	SecureCookies bool
+	// AttachmentDir is the folder for uploaded bill photos and PDFs.
+	AttachmentDir string
 }
 
 // Server wires dependencies into HTTP handlers.
@@ -32,6 +34,7 @@ type Server struct {
 	q        *dbgen.Queries
 	sessions *scs.SessionManager
 	limiter  *auth.LoginLimiter
+	files    string // attachment store root
 }
 
 // NewServer builds a Server from an open pool.
@@ -50,6 +53,7 @@ func NewServer(pool *pgxpool.Pool, opts Options) *Server {
 		q:        dbgen.New(pool),
 		sessions: sm,
 		limiter:  auth.NewLoginLimiter(10, 15*time.Minute),
+		files:    opts.AttachmentDir,
 	}
 }
 
@@ -105,6 +109,26 @@ func (s *Server) Routes() http.Handler {
 	app.Handle("POST /projects/{projectID}/budget/changes", s.requireProject(auth.Managers, s.handleRequestChange))
 	app.Handle("POST /projects/{projectID}/budget/changes/{changeID}/approve", s.requireProject(auth.Approvers, s.handleDecideChange(true)))
 	app.Handle("POST /projects/{projectID}/budget/changes/{changeID}/reject", s.requireProject(auth.Approvers, s.handleDecideChange(false)))
+	// Cost tracking. Site staff record bills and progress; managers see the
+	// money position, place orders and correct mistakes.
+	app.Handle("GET /projects/{projectID}/costs", s.requireProject(nil, s.handleCosts))
+	app.Handle("POST /projects/{projectID}/costs", s.requireProject(auth.Recorders, s.handleCreateCostEntry))
+	app.Handle("POST /projects/{projectID}/costs/{entryID}/delete", s.requireProject(auth.Managers, s.handleDeleteCostEntry))
+	app.Handle("GET /projects/{projectID}/attachments/{attachmentID}", s.requireProject(nil, s.handleAttachment))
+	app.Handle("GET /projects/{projectID}/progress", s.requireProject(nil, s.handleProgress))
+	app.Handle("POST /projects/{projectID}/progress", s.requireProject(auth.Recorders, s.handleCreateMeasurement))
+	app.Handle("POST /projects/{projectID}/progress/{measurementID}/delete", s.requireProject(auth.Managers, s.handleDeleteMeasurement))
+	app.Handle("GET /projects/{projectID}/vendors", s.requireProject(auth.Managers, s.handleVendors))
+	app.Handle("POST /projects/{projectID}/vendors", s.requireProject(auth.Managers, s.handleCreateVendor))
+	app.Handle("GET /projects/{projectID}/commitments", s.requireProject(auth.Managers, s.handleCommitments))
+	app.Handle("POST /projects/{projectID}/commitments", s.requireProject(auth.Managers, s.handleCreateCommitment))
+	app.Handle("POST /projects/{projectID}/commitments/{commitmentID}/close", s.requireProject(auth.Managers, s.handleCommitmentStatus("closed")))
+	app.Handle("POST /projects/{projectID}/commitments/{commitmentID}/cancel", s.requireProject(auth.Managers, s.handleCommitmentStatus("cancelled")))
+	app.Handle("POST /projects/{projectID}/commitments/{commitmentID}/reopen", s.requireProject(auth.Managers, s.handleCommitmentStatus("open")))
+	app.Handle("GET /projects/{projectID}/cost-report", s.requireProject(auth.Managers, s.handleCostReport))
+	app.Handle("GET /projects/{projectID}/cost-report/{headID}", s.requireProject(auth.Managers, s.handleCostHeadDetail))
+	app.Handle("POST /projects/{projectID}/cost-report/{headID}/forecast", s.requireProject(auth.Managers, s.handleSetForecast))
+	app.Handle("POST /projects/{projectID}/cost-report/{headID}/forecast/clear", s.requireProject(auth.Managers, s.handleClearForecast))
 	app.HandleFunc("/", s.handleNotFound)
 
 	csrf := http.NewCrossOriginProtection()

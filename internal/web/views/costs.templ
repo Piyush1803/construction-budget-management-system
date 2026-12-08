@@ -1,0 +1,147 @@
+package views
+
+templ CostsPage(v *Viewer, d CostEntries) {
+	@Layout("Bills & costs · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/costs")
+		@CostsSection(d)
+	}
+}
+
+func (d CostEntries) url(suffix string) string {
+	return "/projects/" + d.Project.ID + "/costs" + suffix
+}
+
+var costKinds = []Option{
+	{Value: "bill", Label: "Bill / invoice"},
+	{Value: "ra_bill", Label: "RA bill (running account)"},
+	{Value: "expense", Label: "Site expense"},
+	{Value: "wages", Label: "Wages"},
+	{Value: "cess", Label: "BOCW cess"},
+}
+
+templ CostsSection(d CostEntries) {
+	<section id="costs" class="mt-6" data-testid="costs">
+		<h2 class="text-lg font-semibold">Bills &amp; costs</h2>
+		<p class="mt-1 text-sm text-slate-600">
+			Enter a bill when it is certified, not when it is paid. Amounts are before GST; the cost report counts them { d.Basis }.
+		</p>
+		@sectionError(d.Error)
+		if d.Saved != "" {
+			<p class="mt-3 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800" role="status" data-testid="saved">{ d.Saved }</p>
+		}
+		if d.Project.CanRecord {
+			if len(d.Heads) == 0 {
+				<p class="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-slate-600">Add cost heads first.</p>
+			} else {
+				<form method="post" enctype="multipart/form-data" action={ templ.SafeURL(d.url("")) } { hxPost(d.url(""), "#costs")... } class="mt-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4" data-testid="cost-form">
+					<input type="hidden" name="client_uuid" value={ d.Form.ClientUUID }/>
+					@formError(d.Form.Errors)
+					<div class="grid gap-3 sm:grid-cols-3">
+						@selectField("kind", "Type", d.Form.Kind, costKinds, "", d.Form.Errors)
+						@textField("entry_date", "Bill date", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true})
+						@textField("ref_no", "Bill number", d.Form.RefNo, d.Form.Errors, templ.Attributes{"maxlength": "40"})
+					</div>
+					<div class="grid gap-3 sm:grid-cols-2">
+						@selectField("commitment_id", "Against order (optional)", d.Form.CommitmentID, d.Commitments, "—", d.Form.Errors)
+						@textField("ra_no", "RA bill no. (RA bills only)", d.Form.RANo, d.Form.Errors, templ.Attributes{"inputmode": "numeric", "maxlength": "4"})
+					</div>
+					<div class="grid gap-3 sm:grid-cols-2">
+						@selectField("item_id", "BOQ item (optional)", d.Form.ItemID, d.Items, "—", d.Form.Errors)
+						@selectField("head_id", "Cost head", d.Form.HeadID, d.Heads, "From the order or BOQ item", d.Form.Errors)
+					</div>
+					<div class="grid gap-3 sm:grid-cols-2">
+						@selectField("vendor_id", "Vendor (optional)", d.Form.VendorID, d.Vendors, "—", d.Form.Errors)
+						@selectField("area_id", "Area (optional)", d.Form.AreaID, d.Areas, "—", d.Form.Errors)
+					</div>
+					@textField("taxable", "Taxable value ₹ (before GST; minus for a credit note)", d.Form.Taxable, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+					<div class="grid grid-cols-3 gap-3">
+						@textField("gst_rate", "GST %", d.Form.GSTRate, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
+						@textField("tds_rate", "TDS %", d.Form.TDSRate, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
+						@textField("retention_pct", "Retention %", d.Form.Retention, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
+					</div>
+					<div class="grid gap-3 sm:grid-cols-2">
+						@textField("other", "Other deductions ₹", d.Form.Other, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
+						@textField("paid", "Paid so far ₹", d.Form.Paid, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
+					</div>
+					@textField("description", "Description (optional)", d.Form.Description, d.Form.Errors, templ.Attributes{"maxlength": "300"})
+					<label class="block">
+						<span class="text-sm font-medium text-slate-700">Photo or PDF of the bill (optional, up to 10 MB)</span>
+						<input type="file" name="attachment" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" class="mt-1 block w-full text-base"/>
+						if msg, ok := d.Form.Errors["attachment"]; ok {
+							<span class="mt-1 block text-sm text-red-700" data-testid="error-attachment">{ msg }</span>
+						}
+					</label>
+					<div>
+						<button type="submit" class={ btnPrimary + " w-full sm:w-auto" }>Save entry</button>
+					</div>
+				</form>
+			}
+		}
+		<h3 class="mt-6 font-medium">Recent entries</h3>
+		if len(d.Rows) == 0 {
+			<p class="mt-2 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">No bills or costs yet.</p>
+		} else {
+			<ul class="mt-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm" data-testid="cost-list">
+				for _, e := range d.Rows {
+					<li class="flex flex-wrap items-start justify-between gap-2 px-4 py-3" data-testid="cost-entry" data-ref={ e.Ref }>
+						<div class="min-w-0 flex-1">
+							<p>
+								<span class="font-medium">{ optionLabel(costKinds, e.Kind) }</span>
+								if e.Ref != "" {
+									<span class="text-slate-500">{ e.Ref }</span>
+								}
+								<span class="text-slate-500">· { e.Date }</span>
+							</p>
+							<p class="text-slate-700">
+								{ e.Head }
+								if e.Item != "" {
+									· { e.Item }
+								}
+								if e.Area != "" {
+									· { e.Area }
+								}
+								if e.Vendor != "" {
+									· { e.Vendor }
+								}
+								if e.Commitment != "" {
+									· against { e.Commitment }
+								}
+							</p>
+							if e.Description != "" {
+								<p class="text-slate-600">{ e.Description }</p>
+							}
+							<p class="tabular-nums text-slate-700">
+								Taxable <span data-testid="taxable">{ e.Taxable }</span> + GST { e.GST }
+								if e.TDS != "" {
+									− TDS { e.TDS }
+								}
+								if e.Retention != "" {
+									− retention { e.Retention }
+								}
+								if e.Other != "" {
+									− other { e.Other }
+								}
+								= <span class="font-medium" data-testid="net">{ e.Net }</span> payable
+								if e.Paid != "" {
+									· paid { e.Paid }
+								}
+							</p>
+							<p class="text-xs text-slate-500">
+								Entered by { e.By }
+								if e.AttachmentURL != "" {
+									· <a href={ templ.SafeURL(e.AttachmentURL) } class="underline" target="_blank" rel="noopener" data-testid="attachment-link">bill copy</a>
+								}
+							</p>
+						</div>
+						if d.CanDelete {
+							<form method="post" action={ templ.SafeURL(d.url("/" + e.ID + "/delete")) } { hxPost(d.url("/"+e.ID+"/delete"), "#costs")... } hx-confirm="Delete this entry? It is kept in the audit log.">
+								<button type="submit" class={ btnDanger } aria-label="Delete entry">Delete</button>
+							</form>
+						}
+					</li>
+				}
+			</ul>
+		}
+	</section>
+}

@@ -177,6 +177,7 @@ type Commitment struct {
 	CreatedBy   uuid.NullUUID `json:"created_by"`
 	CreatedAt   time.Time     `json:"created_at"`
 	UpdatedAt   time.Time     `json:"updated_at"`
+	ClientUuid  uuid.UUID     `json:"client_uuid"`
 }
 
 type CostEntry struct {
@@ -222,6 +223,15 @@ type CostHead struct {
 	IsContingency        bool            `json:"is_contingency"`
 	CreatedAt            time.Time       `json:"created_at"`
 	UpdatedAt            time.Time       `json:"updated_at"`
+}
+
+type ForecastOverride struct {
+	ProjectID  uuid.UUID     `json:"project_id"`
+	CostHeadID uuid.UUID     `json:"cost_head_id"`
+	EtcPaise   int64         `json:"etc_paise"`
+	Note       string        `json:"note"`
+	SetBy      uuid.NullUUID `json:"set_by"`
+	SetAt      time.Time     `json:"set_at"`
 }
 
 type LabourNorm struct {

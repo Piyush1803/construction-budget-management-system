@@ -55,7 +55,7 @@ func run() error {
 
 	sessionStore := pgxstore.NewWithCleanupInterval(pool, 30*time.Minute)
 	defer sessionStore.StopCleanup()
-	app := web.NewServer(pool, web.Options{SessionStore: sessionStore, SecureCookies: cfg.IsProd()})
+	app := web.NewServer(pool, web.Options{SessionStore: sessionStore, SecureCookies: cfg.IsProd(), AttachmentDir: cfg.AttachmentDir})
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,

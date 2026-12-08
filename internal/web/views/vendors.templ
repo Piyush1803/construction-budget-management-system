@@ -1,0 +1,74 @@
+package views
+
+templ VendorsPage(v *Viewer, d Vendors) {
+	@Layout("Vendors · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/vendors")
+		@VendorsSection(d)
+	}
+}
+
+func (d Vendors) url() string { return "/projects/" + d.Project.ID + "/vendors" }
+
+templ VendorsSection(d Vendors) {
+	<section id="vendors" class="mt-6" data-testid="vendors">
+		<h2 class="text-lg font-semibold">Vendors</h2>
+		<p class="mt-1 text-sm text-slate-600">Suppliers, contractors and thekedars. The list is shared by every project of your organisation.</p>
+		@sectionError(d.Error)
+		if len(d.Rows) == 0 {
+			<p class="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-slate-600">No vendors yet.</p>
+		} else {
+			<ul class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm" data-testid="vendor-list">
+				for _, r := range d.Rows {
+					<li class="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3" data-testid="vendor" data-name={ r.Name }>
+						<span class="font-medium">{ r.Name }</span>
+						<span class="text-slate-600">
+							{ vendorTypeLabel(r.Type) }
+							if r.GSTIN != "" {
+								· GSTIN { r.GSTIN }
+							} else if r.PAN != "" {
+								· PAN { r.PAN }
+							}
+							if r.Phone != "" {
+								· { r.Phone }
+							}
+						</span>
+					</li>
+				}
+			</ul>
+		}
+		<details class="mt-6 rounded-lg border border-slate-200 bg-white" open?={ len(d.Form.Errors) > 0 || len(d.Rows) == 0 }>
+			<summary class="cursor-pointer px-4 py-3 font-medium">Add a vendor</summary>
+			<form method="post" action={ templ.SafeURL(d.url()) } { hxPost(d.url(), "#vendors")... } class="grid gap-3 px-4 pb-4" data-testid="vendor-form">
+				@formError(d.Form.Errors)
+				<div class="grid gap-3 sm:grid-cols-2">
+					@textField("name", "Name", d.Form.Name, d.Form.Errors, templ.Attributes{"required": true, "maxlength": "120"})
+					@selectField("type", "Type", d.Form.Type, vendorTypes, "", d.Form.Errors)
+				</div>
+				<div class="grid gap-3 sm:grid-cols-3">
+					@textField("gstin", "GSTIN (optional)", d.Form.GSTIN, d.Form.Errors, templ.Attributes{"maxlength": "15", "autocapitalize": "characters"})
+					@textField("pan", "PAN (optional)", d.Form.PAN, d.Form.Errors, templ.Attributes{"maxlength": "10", "autocapitalize": "characters"})
+					@textField("phone", "Phone (optional)", d.Form.Phone, d.Form.Errors, templ.Attributes{"maxlength": "20", "inputmode": "tel"})
+				</div>
+				<div>
+					<button type="submit" class={ btnPrimary }>Add vendor</button>
+				</div>
+			</form>
+		</details>
+	</section>
+}
+
+var vendorTypes = []Option{
+	{Value: "supplier", Label: "Supplier (material)"},
+	{Value: "contractor", Label: "Contractor"},
+	{Value: "thekedar", Label: "Thekedar (labour)"},
+}
+
+func vendorTypeLabel(t string) string {
+	for _, o := range vendorTypes {
+		if o.Value == t {
+			return o.Label
+		}
+	}
+	return t
+}

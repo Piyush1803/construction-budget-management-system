@@ -13,7 +13,9 @@ type Config struct {
 	Env         string // "dev" or "prod"
 	Addr        string // listen address, e.g. ":8080"
 	DatabaseURL string // postgres connection string
-	LogLevel    slog.Level
+	// AttachmentDir is where uploaded bill photos are stored.
+	AttachmentDir string
+	LogLevel      slog.Level
 }
 
 // Load reads the configuration from the environment and validates it.
@@ -22,6 +24,8 @@ func Load() (Config, error) {
 		Env:         getenv("APP_ENV", "dev"),
 		Addr:        getenv("ADDR", ":8080"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
+		// Under /data/, which git ignores.
+		AttachmentDir: getenv("ATTACHMENT_DIR", "data/attachments"),
 	}
 	if c.DatabaseURL == "" {
 		return c, fmt.Errorf("DATABASE_URL is not set")

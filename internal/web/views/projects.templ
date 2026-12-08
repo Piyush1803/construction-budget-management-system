@@ -15,6 +15,7 @@ type ProjectItem struct {
 	BudgetBasis string
 	RoleLabel   string
 	CanManage   bool
+	CanRecord   bool // may record bills and progress (not a viewer)
 	// Filled on the overview page only.
 	CostHeads, BOQItems int
 	BOQTotal            string

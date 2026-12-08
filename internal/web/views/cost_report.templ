@@ -1,0 +1,247 @@
+package views
+
+templ CostReportPage(v *Viewer, d CostReport) {
+	@Layout("Cost report · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/cost-report")
+		@CostReportSection(d)
+	}
+}
+
+func (d CostReport) url(suffix string) string {
+	return "/projects/" + d.Project.ID + "/cost-report" + suffix
+}
+
+templ CostReportSection(d CostReport) {
+	<section id="cost-report" class="mt-6" data-testid="cost-report">
+		<h2 class="text-lg font-semibold">Cost report</h2>
+		<p class="mt-1 text-sm text-slate-600">
+			All amounts { d.Basis }. Actual = certified bills and costs (not payments). ETC = estimate to complete, EAC = estimate at completion = actual + ETC, VAC = revised − EAC (minus = overrun).
+		</p>
+		if !d.Frozen {
+			<p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="not-frozen">
+				The original budget is not approved yet, so budgets show as zero. Approve it on the
+				<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/budget") } class="underline">Budget</a> page.
+			</p>
+		}
+		@sectionError(d.Error)
+		<div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+			<table class="min-w-full text-sm" data-testid="cost-table">
+				<thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+					<tr>
+						<th class="px-3 py-2">Cost head</th>
+						<th class="px-3 py-2 text-right" title="Original budget">OB</th>
+						<th class="px-3 py-2 text-right" title="Revised budget">RB</th>
+						<th class="px-3 py-2 text-right" title="Committed: open and closed orders">Committed</th>
+						<th class="px-3 py-2 text-right" title="Actual: certified bills and costs">Actual</th>
+						<th class="px-3 py-2 text-right" title="Committed, not yet billed">Not billed</th>
+						<th class="px-3 py-2 text-right" title="Estimate to complete">ETC</th>
+						<th class="px-3 py-2 text-right" title="Estimate at completion">EAC</th>
+						<th class="px-3 py-2 text-right" title="Variance at completion = RB − EAC">VAC</th>
+						<th class="px-3 py-2 text-right" title="(Actual + not billed) / RB">Consumed</th>
+						<th class="px-3 py-2 text-right" title="Measured progress, weighted by BOQ budget">Progress</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-slate-100">
+					for _, r := range d.Rows {
+						<tr data-testid="cost-row" data-code={ r.Code }>
+							<td class={ "whitespace-nowrap py-2 pr-3 " + indent(r.Depth) }>
+								<a href={ templ.SafeURL(d.url("/" + r.ID)) } class="underline decoration-slate-300 hover:decoration-slate-900">
+									<span class="text-slate-500">{ r.Code }</span> { r.Name }
+								</a>
+								if r.IsContingency {
+									<span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">Contingency</span>
+								}
+							</td>
+							@costCells(r)
+						</tr>
+						if r.IsLeaf && d.CanOverride {
+							if r.ID == d.EditID {
+								<tr class="bg-slate-50" data-testid="override-edit">
+									<td colspan="11" class="px-4 py-3">
+										<form method="post" action={ templ.SafeURL(d.url("/" + r.ID + "/forecast")) } { hxPost(d.url("/"+r.ID+"/forecast"), "#cost-report")... } class="grid gap-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
+											@formError(d.Edit.Errors)
+											@textField("etc", "Estimate to complete ₹", d.Edit.ETC, d.Edit.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+											@textField("note", "Why (shown on the report)", d.Edit.Note, d.Edit.Errors, templ.Attributes{"required": true, "maxlength": "300"})
+											<div class="flex gap-2">
+												<button type="submit" class={ btnPrimary }>Save</button>
+												<a href={ templ.SafeURL(d.url("")) } class={ btnSecond + " inline-flex items-center" } { hxGet(d.url(""), "#cost-report")... }>Cancel</a>
+											</div>
+										</form>
+										if r.Method == "manual" {
+											<form method="post" action={ templ.SafeURL(d.url("/" + r.ID + "/forecast/clear")) } { hxPost(d.url("/"+r.ID+"/forecast/clear"), "#cost-report")... } class="mt-2">
+												<button type="submit" class={ btnSmall }>Use the calculated forecast again</button>
+											</form>
+										}
+									</td>
+								</tr>
+							} else {
+								<tr data-testid="override-row" data-code={ r.Code }>
+									<td colspan="11" class={ "pb-2 text-xs text-slate-500 " + indent(r.Depth) }>
+										if r.OverrideNote != "" {
+											<span data-testid="override-note">Forecast set by hand: { r.OverrideNote }</span> ·
+										}
+										<a href={ templ.SafeURL(d.url("?edit=" + r.ID)) } { hxGet(d.url("?edit="+r.ID), "#cost-report")... } class="underline">Override forecast</a>
+									</td>
+								</tr>
+							}
+						}
+					}
+				</tbody>
+				<tfoot class="border-t-2 border-slate-300 font-medium">
+					<tr data-testid="cost-total">
+						<td class="px-3 py-2">Project total</td>
+						@costCells(d.Total)
+					</tr>
+				</tfoot>
+			</table>
+		</div>
+		<p class="mt-2 text-xs text-slate-500">
+			Forecast method per head: <em>budget</em> = max(RB − actual, not billed); <em>quantity</em> = measured items forecast at their cost per unit so far (once 10% is done); <em>manual</em> = set by hand.
+		</p>
+	</section>
+}
+
+templ costCells(r CostReportRow) {
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="ob">{ r.OB }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="rb">{ r.RB }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="committed">{ r.Committed }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="actual">{ r.Actual }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="outstanding">{ r.Outstanding }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="etc">
+		{ r.ETC }
+		if r.Method != "" {
+			<span class="block text-xs text-slate-500" data-testid="method">{ r.Method }</span>
+		}
+	</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums" data-testid="eac">{ r.EAC }</td>
+	<td
+		if r.Overrun {
+			class="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums text-red-700"
+		} else {
+			class="whitespace-nowrap px-3 py-2 text-right tabular-nums"
+		}
+		data-testid="vac"
+	>{ r.VAC }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="consumed">{ r.Consumed }</td>
+	<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="progress">{ r.Progress }</td>
+}
+
+templ CostHeadDetailPage(v *Viewer, d CostHeadDetail) {
+	@Layout(d.Head.Code+" · Cost report · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/cost-report")
+		<section class="mt-6" data-testid="head-detail">
+			<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/cost-report") } class="text-sm underline">← Cost report</a>
+			<h2 class="mt-2 text-lg font-semibold"><span class="text-slate-500">{ d.Head.Code }</span> { d.Head.Name }</h2>
+			<dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+				@costStat("Revised budget", d.Head.RB, false)
+				@costStat("Actual", d.Head.Actual, false)
+				@costStat("Estimate at completion", d.Head.EAC, false)
+				@costStat("Variance at completion", d.Head.VAC, d.Head.Overrun)
+			</dl>
+			if d.Head.OverrideNote != "" {
+				<p class="mt-3 rounded-md bg-slate-100 px-3 py-2 text-sm">Forecast set by hand: { d.Head.OverrideNote }</p>
+			}
+			<h3 class="mt-6 font-medium">BOQ items</h3>
+			<p class="mt-1 text-sm text-slate-600">Amounts { d.Basis }. Once 10% of an item is measured as done, its forecast uses what it has cost per unit so far.</p>
+			if len(d.Items) == 0 {
+				<p class="mt-2 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">No BOQ items under this head.</p>
+			} else {
+				<div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+					<table class="min-w-full text-sm" data-testid="item-table">
+						<thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+							<tr>
+								<th class="px-3 py-2">Item</th>
+								<th class="px-3 py-2 text-right">Done / BOQ qty</th>
+								<th class="px-3 py-2 text-right">Budget</th>
+								<th class="px-3 py-2 text-right">Budget rate</th>
+								<th class="px-3 py-2 text-right">Actual</th>
+								<th class="px-3 py-2 text-right">Cost per unit</th>
+								<th class="px-3 py-2 text-right">Not billed</th>
+								<th class="px-3 py-2 text-right">ETC</th>
+								<th class="px-3 py-2 text-right">EAC</th>
+								<th class="px-3 py-2 text-right">VAC</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-slate-100">
+							for _, it := range d.Items {
+								<tr data-testid="item-row" data-code={ it.Code }>
+									<td class="px-3 py-2"><span class="text-slate-500">{ it.Code }</span> { it.Description }</td>
+									<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{ it.Done } / { it.Qty } { it.Unit } <span class="block text-xs text-slate-500">{ it.Progress }</span></td>
+									<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{ it.Budget }</td>
+									<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{ it.Rate }</td>
+									<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="item-actual">{ it.Actual }</td>
+									<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="unit-cost">
+										{ it.UnitCost }
+										if it.Drift != "" {
+											<span class={ "block text-xs " + driftClass(it.Overrun) } data-testid="drift">{ it.Drift }</span>
+										}
+									</td>
+									<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{ it.Outstanding }</td>
+									<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="item-etc">{ it.ETC }</td>
+									<td class="whitespace-nowrap px-3 py-2 text-right tabular-nums" data-testid="item-eac">{ it.EAC }</td>
+									<td
+										if it.Overrun {
+											class="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums text-red-700"
+										} else {
+											class="whitespace-nowrap px-3 py-2 text-right tabular-nums"
+										}
+										data-testid="item-vac"
+									>{ it.VAC }</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			}
+			if d.Rest != "" {
+				<p class="mt-2 text-sm text-slate-600" data-testid="rest">{ d.Rest }</p>
+			}
+			<h3 class="mt-6 font-medium">Latest entries</h3>
+			if len(d.Entries) == 0 {
+				<p class="mt-2 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">No bills or costs on this head yet.</p>
+			} else {
+				<ul class="mt-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm">
+					for _, e := range d.Entries {
+						<li class="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2">
+							<span>
+								{ e.Date } · { optionLabel(costKinds, e.Kind) }
+								if e.Ref != "" {
+									{ e.Ref }
+								}
+								if e.Item != "" {
+									· { e.Item }
+								}
+								if e.Vendor != "" {
+									· { e.Vendor }
+								}
+							</span>
+							<span class="tabular-nums">{ e.Taxable }</span>
+						</li>
+					}
+				</ul>
+			}
+		</section>
+	}
+}
+
+templ costStat(label, value string, bad bool) {
+	<div class="rounded-lg border border-slate-200 bg-white p-3">
+		<dt class="text-xs text-slate-500">{ label }</dt>
+		<dd
+			if bad {
+				class="mt-1 font-semibold tabular-nums text-red-700"
+			} else {
+				class="mt-1 font-semibold tabular-nums"
+			}
+		>{ value }</dd>
+	</div>
+}
+
+func driftClass(over bool) string {
+	if over {
+		return "text-red-700"
+	}
+	return "text-slate-500"
+}

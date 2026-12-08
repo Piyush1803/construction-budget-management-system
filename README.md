@@ -52,5 +52,6 @@ Generated code (`*_templ.go`, `internal/db/dbgen/`) is committed. CI fails if it
 - **Week 1:** done. This covers the full schema (migrations 00002–00006), the money helper (₹1,23,45,678.90 and ₹14.20 L), login and logout, roles, and project-membership checks.
 - **Week 2:** done. This covers creating projects and editing their settings, the cost-head tree (two levels, inline edit, reorder, alert thresholds), areas (tower → floor → zone), manual BOQ entry with qty × rate, and an audit log of every change.
 - **Week 3:** done. This covers Excel BOQ import (upload, column mapping, preview with row errors, commit), the Excel template and BOQ export, approving the original budget (version 1), and variations and transfers that produce the revised budget. A 300-row sample with 5 bad rows is in `internal/importer/testdata/sample-boq-300.xlsx`.
+- **Week 4:** done. This covers vendors, commitments (POs, work orders, labour contracts), bills and RA bills with GST, TDS and retention and a photo of the bill, progress measurements, and the cost report: OB, RB, committed, actual, ETC, EAC and VAC per cost head, with a quantity-based forecast, manual overrides and a drill-down per head. The figures are checked against the hand calculation in `docs/week4-cost-report-check.md`.
 
 See the week-by-week table in section 5 of the research report.

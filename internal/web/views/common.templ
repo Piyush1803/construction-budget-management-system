@@ -48,8 +48,13 @@ templ projectNav(p ProjectItem, active string) {
 			@navTab(p, "/cost-heads", "Cost heads", active)
 			@navTab(p, "/boq", "BOQ", active)
 			@navTab(p, "/areas", "Areas", active)
+			@navTab(p, "/costs", "Bills & costs", active)
+			@navTab(p, "/progress", "Progress", active)
 			if p.CanManage {
+				@navTab(p, "/cost-report", "Cost report", active)
+				@navTab(p, "/commitments", "Commitments", active)
 				@navTab(p, "/budget", "Budget", active)
+				@navTab(p, "/vendors", "Vendors", active)
 				@navTab(p, "/members", "Team", active)
 				@navTab(p, "/audit", "Audit log", active)
 				@navTab(p, "/settings", "Settings", active)

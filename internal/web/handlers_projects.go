@@ -62,6 +62,7 @@ func projectItem(p dbgen.Project, role auth.Role) views.ProjectItem {
 		ID: p.ID.String(), Code: p.Code, Name: p.Name, Location: p.Location,
 		Status: p.Status, BudgetBasis: p.BudgetBasis,
 		RoleLabel: role.Label(), CanManage: role.In(auth.Managers...),
+		CanRecord: role.In(auth.Recorders...),
 	}
 }
 
