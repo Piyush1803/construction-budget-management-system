@@ -1,0 +1,72 @@
+package views
+
+// textField is a labelled input with its error under it.
+templ textField(name, label, value string, errs FormErrors, attrs templ.Attributes) {
+	<label class="block">
+		<span class="text-sm font-medium text-slate-700">{ label }</span>
+		<input name={ name } value={ value } class={ inputClass } { attrs... }/>
+		if msg, ok := errs[name]; ok {
+			<span class="mt-1 block text-sm text-red-700" data-testid={ "error-" + name }>{ msg }</span>
+		}
+	</label>
+}
+
+templ selectField(name, label, value string, opts []Option, blank string, errs FormErrors) {
+	<label class="block">
+		<span class="text-sm font-medium text-slate-700">{ label }</span>
+		<select name={ name } class={ inputClass }>
+			if blank != "" {
+				<option value="">{ blank }</option>
+			}
+			for _, o := range opts {
+				<option value={ o.Value } selected?={ o.Value == value }>{ o.Label }</option>
+			}
+		</select>
+		if msg, ok := errs[name]; ok {
+			<span class="mt-1 block text-sm text-red-700" data-testid={ "error-" + name }>{ msg }</span>
+		}
+	</label>
+}
+
+templ formError(errs FormErrors) {
+	if msg, ok := errs[""]; ok {
+		<p class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="form-error">{ msg }</p>
+	}
+}
+
+templ sectionError(msg string) {
+	if msg != "" {
+		<p class="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800" role="alert" data-testid="section-error">{ msg }</p>
+	}
+}
+
+// projectNav is the project's tab bar; it scrolls sideways on a phone.
+templ projectNav(p ProjectItem, active string) {
+	<nav class="mt-4 -mx-4 overflow-x-auto border-b border-slate-200 px-4" aria-label="Project">
+		<ul class="flex gap-1 whitespace-nowrap text-sm">
+			@navTab(p, "", "Overview", active)
+			@navTab(p, "/cost-heads", "Cost heads", active)
+			@navTab(p, "/boq", "BOQ", active)
+			@navTab(p, "/areas", "Areas", active)
+			if p.CanManage {
+				@navTab(p, "/members", "Team", active)
+				@navTab(p, "/audit", "Audit log", active)
+				@navTab(p, "/settings", "Settings", active)
+			}
+		</ul>
+	</nav>
+}
+
+templ navTab(p ProjectItem, path, label, active string) {
+	<li>
+		<a
+			href={ templ.SafeURL("/projects/" + p.ID + path) }
+			if path == active {
+				class="inline-block border-b-2 border-slate-900 px-3 py-3 font-medium"
+				aria-current="page"
+			} else {
+				class="inline-block border-b-2 border-transparent px-3 py-3 text-slate-600 hover:text-slate-900"
+			}
+		>{ label }</a>
+	</li>
+}

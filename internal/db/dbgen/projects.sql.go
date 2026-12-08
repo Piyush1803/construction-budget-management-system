@@ -13,6 +13,51 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createProject = `-- name: CreateProject :one
+INSERT INTO projects (org_id, code, name, location, start_date, end_date, budget_basis, status)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, org_id, code, name, location, start_date, end_date, budget_basis, status, created_at, updated_at
+`
+
+type CreateProjectParams struct {
+	OrgID       uuid.UUID   `json:"org_id"`
+	Code        string      `json:"code"`
+	Name        string      `json:"name"`
+	Location    string      `json:"location"`
+	StartDate   pgtype.Date `json:"start_date"`
+	EndDate     pgtype.Date `json:"end_date"`
+	BudgetBasis string      `json:"budget_basis"`
+	Status      string      `json:"status"`
+}
+
+func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error) {
+	row := q.db.QueryRow(ctx, createProject,
+		arg.OrgID,
+		arg.Code,
+		arg.Name,
+		arg.Location,
+		arg.StartDate,
+		arg.EndDate,
+		arg.BudgetBasis,
+		arg.Status,
+	)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.OrgID,
+		&i.Code,
+		&i.Name,
+		&i.Location,
+		&i.StartDate,
+		&i.EndDate,
+		&i.BudgetBasis,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getProjectForMember = `-- name: GetProjectForMember :one
 SELECT p.id, p.org_id, p.code, p.name, p.location, p.start_date, p.end_date, p.budget_basis, p.status, p.created_at, p.updated_at, m.role
 FROM projects p
@@ -223,6 +268,55 @@ func (q *Queries) ListProjectsInOrg(ctx context.Context, orgID uuid.UUID) ([]Pro
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateProject = `-- name: UpdateProject :one
+UPDATE projects
+SET code = $3, name = $4, location = $5, start_date = $6, end_date = $7,
+    budget_basis = $8, status = $9
+WHERE id = $1 AND org_id = $2
+RETURNING id, org_id, code, name, location, start_date, end_date, budget_basis, status, created_at, updated_at
+`
+
+type UpdateProjectParams struct {
+	ID          uuid.UUID   `json:"id"`
+	OrgID       uuid.UUID   `json:"org_id"`
+	Code        string      `json:"code"`
+	Name        string      `json:"name"`
+	Location    string      `json:"location"`
+	StartDate   pgtype.Date `json:"start_date"`
+	EndDate     pgtype.Date `json:"end_date"`
+	BudgetBasis string      `json:"budget_basis"`
+	Status      string      `json:"status"`
+}
+
+func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error) {
+	row := q.db.QueryRow(ctx, updateProject,
+		arg.ID,
+		arg.OrgID,
+		arg.Code,
+		arg.Name,
+		arg.Location,
+		arg.StartDate,
+		arg.EndDate,
+		arg.BudgetBasis,
+		arg.Status,
+	)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.OrgID,
+		&i.Code,
+		&i.Name,
+		&i.Location,
+		&i.StartDate,
+		&i.EndDate,
+		&i.BudgetBasis,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const upsertProjectByCode = `-- name: UpsertProjectByCode :one

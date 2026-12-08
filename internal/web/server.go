@@ -64,8 +64,31 @@ func (s *Server) Routes() http.Handler {
 		http.Redirect(w, r, "/projects", http.StatusSeeOther)
 	}))
 	app.Handle("GET /projects", s.requireUser(s.handleProjects))
+	app.Handle("GET /projects/new", s.requireUser(s.handleNewProjectForm))
+	app.Handle("POST /projects/new", s.requireUser(s.handleCreateProject))
 	app.Handle("GET /projects/{projectID}", s.requireProject(nil, s.handleProject))
 	app.Handle("GET /projects/{projectID}/members", s.requireProject(auth.Managers, s.handleMembers))
+	app.Handle("GET /projects/{projectID}/settings", s.requireProject(auth.Managers, s.handleSettingsForm))
+	app.Handle("POST /projects/{projectID}/settings", s.requireProject(auth.Managers, s.handleSaveSettings))
+	app.Handle("GET /projects/{projectID}/audit", s.requireProject(auth.Managers, s.handleAudit))
+
+	// Every member can read the budget setup; only owners and PMs change it.
+	app.Handle("GET /projects/{projectID}/cost-heads", s.requireProject(nil, s.handleCostHeads))
+	app.Handle("POST /projects/{projectID}/cost-heads", s.requireProject(auth.Managers, s.handleCreateCostHead))
+	app.Handle("POST /projects/{projectID}/cost-heads/{headID}", s.requireProject(auth.Managers, s.handleUpdateCostHead))
+	app.Handle("POST /projects/{projectID}/cost-heads/{headID}/move", s.requireProject(auth.Managers, s.handleMoveCostHead))
+	app.Handle("POST /projects/{projectID}/cost-heads/{headID}/delete", s.requireProject(auth.Managers, s.handleDeleteCostHead))
+
+	app.Handle("GET /projects/{projectID}/areas", s.requireProject(nil, s.handleAreas))
+	app.Handle("POST /projects/{projectID}/areas", s.requireProject(auth.Managers, s.handleCreateArea))
+	app.Handle("POST /projects/{projectID}/areas/{areaID}", s.requireProject(auth.Managers, s.handleRenameArea))
+	app.Handle("POST /projects/{projectID}/areas/{areaID}/move", s.requireProject(auth.Managers, s.handleMoveArea))
+	app.Handle("POST /projects/{projectID}/areas/{areaID}/delete", s.requireProject(auth.Managers, s.handleDeleteArea))
+
+	app.Handle("GET /projects/{projectID}/boq", s.requireProject(nil, s.handleBOQ))
+	app.Handle("POST /projects/{projectID}/boq", s.requireProject(auth.Managers, s.handleCreateBOQItem))
+	app.Handle("POST /projects/{projectID}/boq/{itemID}", s.requireProject(auth.Managers, s.handleUpdateBOQItem))
+	app.Handle("POST /projects/{projectID}/boq/{itemID}/delete", s.requireProject(auth.Managers, s.handleDeleteBOQItem))
 	app.HandleFunc("/", s.handleNotFound)
 
 	csrf := http.NewCrossOriginProtection()

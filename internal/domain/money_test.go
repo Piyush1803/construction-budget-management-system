@@ -38,10 +38,10 @@ func TestFormatINRCompact(t *testing.T) {
 		want  string
 	}{
 		{0, "₹0"},
-		{4567800, "₹45,678"},              // below 1 lakh: whole rupees
-		{10000000, "₹1.00 L"},             // 1 lakh
-		{142000000, "₹14.20 L"},           // the demo overrun story
-		{999950000, "₹1.00 Cr"},           // ₹99,99,500 = 99.995 L rounds up to 1 crore
+		{4567800, "₹45,678"},    // below 1 lakh: whole rupees
+		{10000000, "₹1.00 L"},   // 1 lakh
+		{142000000, "₹14.20 L"}, // the demo overrun story
+		{999950000, "₹1.00 Cr"}, // ₹99,99,500 = 99.995 L rounds up to 1 crore
 		{999940000, "₹99.99 L"},
 		{8000000000, "₹8.00 Cr"},
 		{-142000000, "-₹14.20 L"},
@@ -93,13 +93,13 @@ func TestAmountFromQtyRate(t *testing.T) {
 		rate Paise
 		want Paise
 	}{
-		{"1150", 900000, 1035000000},   // SS-01: 1,150 cum × ₹9,000 = ₹1,03,50,000
-		{"120", 7200000, 864000000},    // SS-02: 120 MT × ₹72,000
-		{"0.001", 12345, 12},           // 12.345 paise rounds half away from zero → 12
-		{"0.003", 50, 0},               // 0.15 paise → 0
-		{"2.5", 1, 3},                  // 2.5 paise → 3 (half away from zero)
+		{"1150", 900000, 1035000000}, // SS-01: 1,150 cum × ₹9,000 = ₹1,03,50,000
+		{"120", 7200000, 864000000},  // SS-02: 120 MT × ₹72,000
+		{"0.001", 12345, 12},         // 12.345 paise rounds half away from zero → 12
+		{"0.003", 50, 0},             // 0.15 paise → 0
+		{"2.5", 1, 3},                // 2.5 paise → 3 (half away from zero)
 		{"-2.5", 1, -3},
-		{"12.345", 28000, 345660},      // 12.345 sqm × ₹280
+		{"12.345", 28000, 345660}, // 12.345 sqm × ₹280
 	}
 	for _, tt := range tests {
 		got := AmountFromQtyRate(decimal.RequireFromString(tt.qty), tt.rate)

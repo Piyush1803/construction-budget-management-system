@@ -1,0 +1,121 @@
+package views
+
+templ CostHeadsPage(v *Viewer, d CostHeads) {
+	@Layout("Cost heads · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/cost-heads")
+		@CostHeadsSection(d)
+	}
+}
+
+func (d CostHeads) url(suffix string) string {
+	return "/projects/" + d.Project.ID + "/cost-heads" + suffix
+}
+
+// CostHeadsSection is the part HTMX swaps after every change.
+templ CostHeadsSection(d CostHeads) {
+	<section id="cost-heads" class="mt-6" data-testid="cost-heads">
+		<div class="flex items-baseline justify-between gap-3">
+			<h2 class="text-lg font-semibold">Cost heads</h2>
+			<p class="text-sm text-slate-600">BOQ total <span class="font-medium text-slate-900" data-testid="boq-total">{ d.Total }</span></p>
+		</div>
+		@sectionError(d.Error)
+		if len(d.Rows) == 0 {
+			<p class="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-slate-600">No cost heads yet.</p>
+		} else {
+			<ul class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white" data-testid="cost-head-list">
+				for _, h := range d.Rows {
+					if d.CanEdit && h.ID == d.EditID {
+						@costHeadEditRow(d, h)
+					} else {
+						@costHeadRow(d, h)
+					}
+				}
+			</ul>
+		}
+		if d.CanEdit {
+			@costHeadAddForm(d)
+		}
+	</section>
+}
+
+templ costHeadRow(d CostHeads, h CostHeadRow) {
+	<li class={ "py-3 " + indent(h.Depth) } data-testid="cost-head" data-code={ h.Code }>
+		<div class="flex flex-wrap items-start justify-between gap-2">
+			<div class="min-w-0">
+				<p class="font-medium">
+					<span class="text-slate-500">{ h.Code }</span> { h.Name }
+					if h.IsContingency {
+						<span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">Contingency</span>
+					}
+				</p>
+				if h.NameHi != "" {
+					<p class="text-sm text-slate-600" lang="hi">{ h.NameHi }</p>
+				}
+				<p class="mt-1 text-xs text-slate-500">Warn { h.WarnPct }% · High { h.HighPct }% · Forecast ±{ h.TolerancePct }% · BOQ { h.BOQTotal }</p>
+			</div>
+			if d.CanEdit {
+				<div class="flex shrink-0 gap-1">
+					@moveButtons(d.url("/"+h.ID+"/move"), "#cost-heads", h.First, h.Last)
+					<a href={ templ.SafeURL(d.url("?edit=" + h.ID)) } class={ btnSmall + " inline-flex items-center" } { hxGet(d.url("?edit="+h.ID), "#cost-heads")... }>Edit</a>
+					<form method="post" action={ templ.SafeURL(d.url("/" + h.ID + "/delete")) } { hxPost(d.url("/"+h.ID+"/delete"), "#cost-heads")... } hx-confirm={ "Delete cost head " + h.Code + "?" }>
+						<button type="submit" class={ btnDanger } aria-label={ "Delete " + h.Code }>✕</button>
+					</form>
+				</div>
+			}
+		</div>
+	</li>
+}
+
+templ moveButtons(url, target string, first, last bool) {
+	<form method="post" action={ templ.SafeURL(url) } { hxPost(url, target)... } class="flex gap-1">
+		<button type="submit" name="dir" value="up" class={ btnSmall } disabled?={ first } aria-label="Move up">↑</button>
+		<button type="submit" name="dir" value="down" class={ btnSmall } disabled?={ last } aria-label="Move down">↓</button>
+	</form>
+}
+
+templ costHeadEditRow(d CostHeads, h CostHeadRow) {
+	<li class={ "bg-slate-50 py-3 " + indent(h.Depth) } data-testid="cost-head-edit">
+		<form method="post" action={ templ.SafeURL(d.url("/" + h.ID)) } { hxPost(d.url("/"+h.ID), "#cost-heads")... } class="grid gap-3">
+			@formError(d.Edit.Errors)
+			@costHeadFields(d.Edit, true)
+			<div class="flex gap-2">
+				<button type="submit" class={ btnPrimary }>Save</button>
+				<a href={ templ.SafeURL(d.url("")) } class={ btnSecond + " inline-flex items-center" } { hxGet(d.url(""), "#cost-heads")... }>Cancel</a>
+			</div>
+		</form>
+	</li>
+}
+
+templ costHeadAddForm(d CostHeads) {
+	<details class="mt-4 rounded-lg border border-slate-200 bg-white" open?={ len(d.New.Errors) > 0 || len(d.Rows) == 0 }>
+		<summary class="cursor-pointer px-4 py-3 font-medium">Add a cost head</summary>
+		<form method="post" action={ templ.SafeURL(d.url("")) } { hxPost(d.url(""), "#cost-heads")... } class="grid gap-3 px-4 pb-4" data-testid="cost-head-add">
+			@formError(d.New.Errors)
+			@selectField("parent_id", "Under", d.New.ParentID, d.Parents, "— Top level —", d.New.Errors)
+			@costHeadFields(d.New, false)
+			<div>
+				<button type="submit" class={ btnPrimary }>Add cost head</button>
+			</div>
+		</form>
+	</details>
+}
+
+templ costHeadFields(f CostHeadForm, focus bool) {
+	<div class="grid gap-3 sm:grid-cols-3">
+		@textField("code", "Code", f.Code, f.Errors, templ.Attributes{"required": true, "maxlength": "20", "autocapitalize": "characters", "autofocus": focus})
+		<div class="sm:col-span-2">
+			@textField("name", "Name", f.Name, f.Errors, templ.Attributes{"required": true, "maxlength": "120"})
+		</div>
+	</div>
+	@textField("name_hi", "Name in Hindi (optional)", f.NameHi, f.Errors, templ.Attributes{"maxlength": "120", "lang": "hi"})
+	<div class="grid grid-cols-3 gap-3">
+		@textField("warn_pct", "Warn at %", f.WarnPct, f.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+		@textField("high_pct", "High at %", f.HighPct, f.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+		@textField("tolerance_pct", "Forecast ±%", f.TolerancePct, f.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+	</div>
+	<label class="flex min-h-11 items-center gap-2">
+		<input type="checkbox" name="is_contingency" value="1" checked?={ f.IsContingency } class="h-5 w-5"/>
+		<span>Contingency head (reserve for transfers)</span>
+	</label>
+}

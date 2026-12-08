@@ -50,5 +50,6 @@ Generated code (`*_templ.go`, `internal/db/dbgen/`) is committed. CI fails if it
 
 - **Week 0 (setup):** done.
 - **Week 1:** done. This covers the full schema (migrations 00002–00006), the money helper (₹1,23,45,678.90 and ₹14.20 L), login and logout, roles, and project-membership checks.
+- **Week 2:** done. This covers creating projects and editing their settings, the cost-head tree (two levels, inline edit, reorder, alert thresholds), areas (tower → floor → zone), manual BOQ entry with qty × rate, and an audit log of every change.
 
 See the week-by-week table in section 5 of the research report.

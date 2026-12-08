@@ -35,7 +35,12 @@ func (s *Server) handleProjects(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleProject(w http.ResponseWriter, r *http.Request) {
 	pa := currentProject(r.Context())
-	render(w, r, views.ProjectOverview(viewer(r.Context()), projectItem(pa.Project, pa.Role)))
+	item := projectItem(pa.Project, pa.Role)
+	if err := s.overviewCounts(r, &item); err != nil {
+		s.serverError(w, r, err)
+		return
+	}
+	render(w, r, views.ProjectOverview(viewer(r.Context()), item))
 }
 
 func (s *Server) handleMembers(w http.ResponseWriter, r *http.Request) {

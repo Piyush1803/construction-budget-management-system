@@ -2,6 +2,18 @@
 
 Newest first. Each entry gives what was decided, why, and what would make us revisit it.
 
+## 2026-12-08 — Week 2: project setup, cost heads, areas and BOQ
+
+- **Any logged-in user can create a project and becomes its owner.** The plan's check is "an owner creates a project", and a builder's owner is usually the person setting it up. Revisit if an org wants only admins to create projects.
+- **Owners, PMs and admins change the setup; every member can read it.** Supervisors and viewers see cost heads, BOQ and areas without edit controls; their POSTs get 403. The audit log and settings are for managers only.
+- **Two levels of cost heads, three levels of areas** (tower → floor → zone), checked in the handler. Parents are chosen when a row is created and are not moved later; delete and re-add instead. This keeps roll-ups simple.
+- **Every child row is read and written through `(project_id, id)`.** With the composite foreign keys this means an id from another project never matches: an update gets "no longer exists", a link gets a validation error, and nothing changes. `TestIdsFromAnotherProjectAreRefused` covers it.
+- **Deleting a row that is still used is refused by the database** (foreign key, SQLSTATE 23503) and shown as a 409 with an explanation. There is no soft delete yet.
+- **Audit log:** each create, update, delete and reorder writes an `audit_log` row with JSON before/after snapshots **in the same transaction** as the change, so neither can exist without the other. The audit page shows the fields that changed (e.g. `warn pct: 80 → 70`).
+- **HTMX pattern:** each page has one section (`#cost-heads`, `#areas`, `#boq`). Every action posts and swaps the whole section (`hx-swap="outerHTML"`); inline edit is `GET …?edit=<id>`, which renders that row as a form. The same URLs work without JavaScript: a plain POST redirects (303) and a GET renders the full page. Validation errors return 422 and HTMX 4 swaps them (it swaps every status except 204 and 304).
+- **Codes are upper-cased** (project, cost head, BOQ item no.) so "civ" and "CIV" cannot both exist.
+- **BOQ amount = qty × rate rounded to the paisa** by `domain.AmountFromQtyRate`; the server always recomputes it and never trusts a posted amount.
+
 ## 2026-12-08 — Week 1: schema, auth and access rules
 
 - **Full §4.3 schema in five migrations** (00002–00006), so it can be reviewed once. The `cost_head_rollup` view and the BOQ import table come with Weeks 4 and 3.

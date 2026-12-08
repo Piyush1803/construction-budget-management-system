@@ -40,3 +40,15 @@ FROM project_members m
 JOIN users u ON u.id = m.user_id
 WHERE m.project_id = $1
 ORDER BY CASE m.role WHEN 'owner' THEN 1 WHEN 'pm' THEN 2 WHEN 'supervisor' THEN 3 ELSE 4 END, u.name;
+
+-- name: CreateProject :one
+INSERT INTO projects (org_id, code, name, location, start_date, end_date, budget_basis, status)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING *;
+
+-- name: UpdateProject :one
+UPDATE projects
+SET code = $3, name = $4, location = $5, start_date = $6, end_date = $7,
+    budget_basis = $8, status = $9
+WHERE id = $1 AND org_id = $2
+RETURNING *;

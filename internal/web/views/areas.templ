@@ -1,0 +1,66 @@
+package views
+
+templ AreasPage(v *Viewer, d Areas) {
+	@Layout("Areas · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/areas")
+		@AreasSection(d)
+	}
+}
+
+func (d Areas) url(suffix string) string {
+	return "/projects/" + d.Project.ID + "/areas" + suffix
+}
+
+templ AreasSection(d Areas) {
+	<section id="areas" class="mt-6" data-testid="areas">
+		<h2 class="text-lg font-semibold">Areas</h2>
+		<p class="text-sm text-slate-600">Tower or block → floor → zone. BOQ items and site entries can be tagged with an area.</p>
+		@sectionError(d.Error)
+		if len(d.Rows) == 0 {
+			<p class="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-slate-600">No areas yet.</p>
+		} else {
+			<ul class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white" data-testid="area-list">
+				for _, a := range d.Rows {
+					if d.CanEdit && a.ID == d.EditID {
+						<li class={ "bg-slate-50 py-3 " + indent(a.Depth) } data-testid="area-edit">
+							<form method="post" action={ templ.SafeURL(d.url("/" + a.ID)) } { hxPost(d.url("/"+a.ID), "#areas")... } class="flex flex-wrap items-end gap-2">
+								<div class="min-w-48 flex-1">
+									@textField("name", "Name", d.Edit.Name, d.Edit.Errors, templ.Attributes{"required": true, "maxlength": "80", "autofocus": true})
+								</div>
+								<button type="submit" class={ btnPrimary }>Save</button>
+								<a href={ templ.SafeURL(d.url("")) } class={ btnSecond + " inline-flex items-center" } { hxGet(d.url(""), "#areas")... }>Cancel</a>
+							</form>
+						</li>
+					} else {
+						<li class={ "flex items-center justify-between gap-2 py-2 " + indent(a.Depth) } data-testid="area" data-name={ a.Name }>
+							<span>{ a.Name }</span>
+							if d.CanEdit {
+								<div class="flex shrink-0 gap-1">
+									@moveButtons(d.url("/"+a.ID+"/move"), "#areas", a.First, a.Last)
+									<a href={ templ.SafeURL(d.url("?edit=" + a.ID)) } class={ btnSmall + " inline-flex items-center" } { hxGet(d.url("?edit="+a.ID), "#areas")... }>Rename</a>
+									<form method="post" action={ templ.SafeURL(d.url("/" + a.ID + "/delete")) } { hxPost(d.url("/"+a.ID+"/delete"), "#areas")... } hx-confirm={ "Delete area " + a.Name + "?" }>
+										<button type="submit" class={ btnDanger } aria-label={ "Delete " + a.Name }>✕</button>
+									</form>
+								</div>
+							}
+						</li>
+					}
+				}
+			</ul>
+		}
+		if d.CanEdit {
+			<details class="mt-4 rounded-lg border border-slate-200 bg-white" open?={ len(d.New.Errors) > 0 || len(d.Rows) == 0 }>
+				<summary class="cursor-pointer px-4 py-3 font-medium">Add an area</summary>
+				<form method="post" action={ templ.SafeURL(d.url("")) } { hxPost(d.url(""), "#areas")... } class="grid gap-3 px-4 pb-4" data-testid="area-add">
+					@formError(d.New.Errors)
+					@selectField("parent_id", "Inside", d.New.ParentID, d.Parents, "— Top level —", d.New.Errors)
+					@textField("name", "Name", d.New.Name, d.New.Errors, templ.Attributes{"required": true, "maxlength": "80", "placeholder": "Tower A, Floor 3, Zone East"})
+					<div>
+						<button type="submit" class={ btnPrimary }>Add area</button>
+					</div>
+				</form>
+			</details>
+		}
+	</section>
+}
