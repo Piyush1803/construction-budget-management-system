@@ -22,6 +22,8 @@ type Config struct {
 	// SMTP settings for alert emails. With no SMTPHost the emails are
 	// written to the log instead.
 	SMTPHost, SMTPPort, SMTPUsername, SMTPPassword, SMTPFrom string
+	// GotenbergURL is the HTML-to-PDF service for the monthly report.
+	GotenbergURL string
 }
 
 // Load reads the configuration from the environment and validates it.
@@ -38,6 +40,7 @@ func Load() (Config, error) {
 		SMTPUsername:  os.Getenv("SMTP_USERNAME"),
 		SMTPPassword:  os.Getenv("SMTP_PASSWORD"),
 		SMTPFrom:      os.Getenv("SMTP_FROM"),
+		GotenbergURL:  os.Getenv("GOTENBERG_URL"),
 	}
 	if c.DatabaseURL == "" {
 		return c, fmt.Errorf("DATABASE_URL is not set")

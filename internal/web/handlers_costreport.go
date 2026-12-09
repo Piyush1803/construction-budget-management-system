@@ -137,6 +137,23 @@ func (cp costPosition) row(h dbgen.CostHead, depth int) views.CostReportRow {
 	return r
 }
 
+// rows is every head in tree order, and the project total.
+func (cp costPosition) rows() ([]views.CostReportRow, views.CostReportRow) {
+	nodes := make([]domain.TreeNode, len(cp.budget.heads))
+	for i, h := range cp.budget.heads {
+		nodes[i] = domain.TreeNode{ID: h.ID.String(), Parent: parentKey(h.ParentID)}
+	}
+	var out []views.CostReportRow
+	for _, fn := range domain.FlattenTree(nodes) {
+		out = append(out, cp.row(cp.budget.heads[fn.Index], fn.Depth))
+	}
+	var obTotal domain.Paise
+	for _, b := range cp.budget.byHead {
+		obTotal += b.OB
+	}
+	return out, costRow(domain.TotalForecast(cp.own), obTotal)
+}
+
 func costRow(f domain.Forecast, ob domain.Paise) views.CostReportRow {
 	return views.CostReportRow{
 		OB: domain.FormatINR(ob), RB: domain.FormatINR(f.RB), Committed: domain.FormatINR(f.Committed),
@@ -159,18 +176,7 @@ func (s *Server) renderCostReport(w http.ResponseWriter, r *http.Request, status
 		Project: projectItem(pa.Project, pa.Role), Frozen: cp.budget.frozen != nil, Basis: basisLabel(pa.Project),
 		CanOverride: canEdit(pa),
 	}
-	nodes := make([]domain.TreeNode, len(cp.budget.heads))
-	for i, h := range cp.budget.heads {
-		nodes[i] = domain.TreeNode{ID: h.ID.String(), Parent: parentKey(h.ParentID)}
-	}
-	for _, fn := range domain.FlattenTree(nodes) {
-		d.Rows = append(d.Rows, cp.row(cp.budget.heads[fn.Index], fn.Depth))
-	}
-	var obTotal domain.Paise
-	for _, b := range cp.budget.byHead {
-		obTotal += b.OB
-	}
-	d.Total = costRow(domain.TotalForecast(cp.own), obTotal)
+	d.Rows, d.Total = cp.rows()
 	if edit := r.URL.Query().Get("edit"); edit != "" && r.Method == http.MethodGet {
 		if f, ok := cp.own[edit]; ok && !cp.hasChild[edit] {
 			d.EditID = edit

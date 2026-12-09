@@ -45,6 +45,9 @@ templ projectNav(p ProjectItem, active string) {
 	<nav class="mt-4 -mx-4 overflow-x-auto border-b border-slate-200 px-4" aria-label="Project">
 		<ul class="flex gap-1 whitespace-nowrap text-sm">
 			@navTab(p, "", "Overview", active)
+			if p.CanManage {
+				@navTab(p, "/dashboard", "Dashboard", active)
+			}
 			@navTab(p, "/cost-heads", "Cost heads", active)
 			@navTab(p, "/boq", "BOQ", active)
 			@navTab(p, "/areas", "Areas", active)

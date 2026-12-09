@@ -12,6 +12,16 @@ The deterministic `cmd/seed` command (Week 7, fixed random seed) must produce ex
 4. **Contingency is 40% drawn.**
 5. **3 open alerts: 1 critical, 2 warnings.**
 
+### What `make seed` produces (asserted by `TestSeedStories`)
+Work done 53.7%; forecast ₹8.10 Cr against ₹8.00 Cr, so ₹9.85 L (1.2%) over.
+1. Superstructure RCC forecast ₹2,14,10,000 against ₹2,00,00,000: ₹14.10 L (7.05%) over. Steel ₹78,000/MT against ₹72,000 (SS-02), and concrete ₹9,600/m³ against ₹9,000 (SS-01).
+2. Floor 3 masonry (MS-01, BRICK): mason 91 man-days against 77, beldar 143 against 121, both +18.2%.
+3. Plastering ₹3.92 L (9.8%) under.
+4. Contingency ₹40 L original, ₹24 L revised: T-01 moved ₹6 L to Earthwork and T-02 ₹10 L to Foundation.
+5. 3 open alerts: **1 high** (the superstructure forecast), 2 warnings (the Floor 3 labour lines). It is high, not critical: forecast overruns are critical only from 10%, and 7.05% keeps story 1 true (see DECISIONS.md, Week 7). Two high budget-used alerts on Earthwork and Foundation are marked as seen by the PM.
+
+Also present: a pending variation V-01 of ₹3.5 L on External development. Logins are `admin@`, `owner@`, `pm@` and `supervisor@cbms.demo`, with the password from `SEED_PASSWORD`.
+
 ## Trades and daily wages (seed values, editable)
 Mason ₹1,000 · Carpenter ₹1,000 · Bar bender ₹950 · Electrician ₹1,000 · Plumber ₹1,000 · Painter ₹900 · Helper/Beldar ₹750.
 

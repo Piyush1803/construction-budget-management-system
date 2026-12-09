@@ -22,8 +22,16 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U cbms -d cbms_test"
           --health-interval 2s --health-timeout 3s --health-retries 30
+      # HTML to PDF for the Monthly Cost Report test (the PDF must come back in under 5 s).
+      gotenberg:
+        image: gotenberg/gotenberg:8
+        ports: ["3000:3000"]
+        options: >-
+          --health-cmd "curl -fsS http://localhost:3000/health"
+          --health-interval 3s --health-timeout 3s --health-retries 40
     env:
       TEST_DATABASE_URL: postgres://cbms@localhost:5432/cbms_test?sslmode=disable
+      GOTENBERG_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7
 

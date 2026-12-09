@@ -16,6 +16,7 @@ import (
 	"github.com/piyush1803/construction-budget-management-system/internal/auth"
 	"github.com/piyush1803/construction-budget-management-system/internal/db/dbgen"
 	"github.com/piyush1803/construction-budget-management-system/internal/notify"
+	"github.com/piyush1803/construction-budget-management-system/internal/report"
 )
 
 //go:embed static
@@ -33,6 +34,8 @@ type Options struct {
 	Mailer notify.Mailer
 	// BaseURL is the app's public address, for links in emails.
 	BaseURL string
+	// GotenbergURL is the PDF service; empty turns PDF export off.
+	GotenbergURL string
 	// SyncAlerts evaluates alerts inside the request that changed the
 	// figures, instead of through the job runner. For tests.
 	SyncAlerts bool
@@ -50,6 +53,7 @@ type Server struct {
 	baseURL    string
 	syncAlerts bool
 	enqueue    func(uuid.UUID) // set by SetEnqueue
+	pdf        report.Gotenberg
 }
 
 // NewServer builds a Server from an open pool.
@@ -76,6 +80,7 @@ func NewServer(pool *pgxpool.Pool, opts Options) *Server {
 		mailer:     mailer,
 		baseURL:    strings.TrimRight(opts.BaseURL, "/"),
 		syncAlerts: opts.SyncAlerts,
+		pdf:        report.Gotenberg{URL: opts.GotenbergURL},
 	}
 }
 
@@ -93,6 +98,13 @@ func (s *Server) Routes() http.Handler {
 	app.Handle("GET /projects/new", s.requireUser(s.handleNewProjectForm))
 	app.Handle("POST /projects/new", s.requireUser(s.handleCreateProject))
 	app.Handle("GET /projects/{projectID}", s.requireProject(nil, s.handleProject))
+	// Dashboards, the monthly PDF report and Excel exports: managers only, as
+	// they show money (report §4.5).
+	app.Handle("GET /portfolio", s.requireUser(s.handlePortfolio))
+	app.Handle("GET /projects/{projectID}/dashboard", s.requireProject(auth.Managers, s.handleDashboard))
+	app.Handle("GET /projects/{projectID}/report", s.requireProject(auth.Managers, s.handleReport))
+	app.Handle("GET /projects/{projectID}/report.pdf", s.requireProject(auth.Managers, s.handleReportPDF))
+	app.Handle("GET /projects/{projectID}/report.xlsx", s.requireProject(auth.Managers, s.handleReportXLSX))
 	app.Handle("GET /projects/{projectID}/members", s.requireProject(auth.Managers, s.handleMembers))
 	app.Handle("GET /projects/{projectID}/settings", s.requireProject(auth.Managers, s.handleSettingsForm))
 	app.Handle("POST /projects/{projectID}/settings", s.requireProject(auth.Managers, s.handleSaveSettings))

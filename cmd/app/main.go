@@ -65,7 +65,7 @@ func run() error {
 	}
 	app := web.NewServer(pool, web.Options{
 		SessionStore: sessionStore, SecureCookies: cfg.IsProd(), AttachmentDir: cfg.AttachmentDir,
-		Mailer: mailer, BaseURL: cfg.BaseURL,
+		Mailer: mailer, BaseURL: cfg.BaseURL, GotenbergURL: cfg.GotenbergURL,
 	})
 
 	// Alerts: evaluated 5 s after the last change to a project, swept

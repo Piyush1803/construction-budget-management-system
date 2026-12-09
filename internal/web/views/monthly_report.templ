@@ -1,0 +1,166 @@
+package views
+
+// MonthlyReportPage is the Monthly Cost Report as a print document. asset
+// is the URL prefix of app.css, echarts.min.js and charts.js: "/static/…"
+// in the browser, "" when Gotenberg gets them as files next to index.html.
+templ MonthlyReportPage(d MonthlyReport, css, js string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<title>Monthly cost report · { d.Project.Name } · { d.Month }</title>
+			<link rel="stylesheet" href={ css + "app.css" }/>
+			<style>
+				@page { size: A4; }
+				body { width: 190mm; margin: 0 auto; background: #fff; }
+				.page-break { break-before: page; }
+				figure, table, .keep { break-inside: avoid; }
+				thead { display: table-header-group; }
+				.chart-table { display: none; }
+			</style>
+			<script src={ js + "echarts.min.js" }></script>
+			<script src={ js + "charts.js" } defer></script>
+		</head>
+		<body class="text-slate-900 antialiased text-[13px]">
+			<header class="border-b-2 border-slate-900 pb-3">
+				<p class="text-xs uppercase tracking-wide text-slate-500">Monthly cost report · { d.Month }</p>
+				<h1 class="mt-1 text-2xl font-semibold" data-testid="report-project">{ d.Project.Name }</h1>
+				<p class="text-sm text-slate-600">{ d.Project.Code } · { d.Project.Location } · amounts { d.Basis } · figures as of { d.AsOf } · generated { d.Generated }</p>
+			</header>
+			<section class="mt-4 keep">
+				@reportKPIs(d.KPIs)
+			</section>
+			<section class="mt-4 grid grid-cols-2 gap-3 keep">
+				<div>
+					<h2 class="font-semibold">Needs attention</h2>
+					if len(d.Open) == 0 {
+						<p class="mt-1 text-slate-600">No open alerts.</p>
+					}
+					<ul class="mt-1 space-y-2">
+						for _, a := range d.Open {
+							<li data-testid="report-attention">
+								<span class={ "rounded px-1 text-xs font-medium " + levelClass(a.Level) }>{ levelName(a.Level) }</span>
+								<span class="font-medium">{ a.Title }</span>
+							</li>
+						}
+					</ul>
+				</div>
+				<div>
+					if len(d.Overruns) > 0 {
+						<h2 class="font-semibold">Forecast over budget</h2>
+						<ul class="mt-1">
+							for _, h := range d.Overruns {
+								<li class="flex justify-between gap-2"><span>{ h.Name }</span><span class="font-medium text-red-700">{ h.VAC } ({ h.Pct })</span></li>
+							}
+						</ul>
+					}
+					if len(d.Savings) > 0 {
+						<h2 class="mt-3 font-semibold">Forecast under budget</h2>
+						<ul class="mt-1">
+							for _, h := range d.Savings {
+								<li class="flex justify-between gap-2"><span>{ h.Name }</span><span class="font-medium text-green-800">{ h.VAC } ({ h.Pct })</span></li>
+							}
+						</ul>
+					}
+				</div>
+			</section>
+			<section class="mt-5">
+				<h2 class="font-semibold">Cost heads</h2>
+				<table class="mt-1 w-full text-[11px]" data-testid="report-cost-table">
+					<thead class="border-b border-slate-300 text-left text-slate-500">
+						<tr>
+							<th class="py-1 pr-1">Cost head</th>
+							<th class="py-1 text-right">Original</th>
+							<th class="py-1 text-right">Revised</th>
+							<th class="py-1 text-right">Committed</th>
+							<th class="py-1 text-right">Actual</th>
+							<th class="py-1 text-right">Forecast</th>
+							<th class="py-1 text-right">Variance</th>
+							<th class="py-1 text-right">Done</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-100">
+						for _, r := range d.Rows {
+							<tr data-testid="report-cost-row" data-code={ r.Code }>
+								<td class={ "py-1 pr-1 " + indent(r.Depth) }>{ r.Code } { r.Name }</td>
+								<td class="py-1 text-right tabular-nums">{ r.OB }</td>
+								<td class="py-1 text-right tabular-nums">{ r.RB }</td>
+								<td class="py-1 text-right tabular-nums">{ r.Committed }</td>
+								<td class="py-1 text-right tabular-nums">{ r.Actual }</td>
+								<td class="py-1 text-right tabular-nums">{ r.EAC }</td>
+								<td
+									if r.Overrun {
+										class="py-1 text-right tabular-nums font-medium text-red-700"
+									} else {
+										class="py-1 text-right tabular-nums"
+									}
+									data-testid="vac"
+								>{ r.VAC }</td>
+								<td class="py-1 text-right tabular-nums">{ r.Progress }</td>
+							</tr>
+						}
+						<tr class="border-t-2 border-slate-900 font-semibold">
+							<td class="py-1">Total</td>
+							<td class="py-1 text-right tabular-nums">{ d.Total.OB }</td>
+							<td class="py-1 text-right tabular-nums">{ d.Total.RB }</td>
+							<td class="py-1 text-right tabular-nums">{ d.Total.Committed }</td>
+							<td class="py-1 text-right tabular-nums">{ d.Total.Actual }</td>
+							<td class="py-1 text-right tabular-nums">{ d.Total.EAC }</td>
+							<td class="py-1 text-right tabular-nums">{ d.Total.VAC }</td>
+							<td class="py-1 text-right tabular-nums">{ d.Total.Progress }</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+			<section class="page-break space-y-4">
+				for _, c := range d.Charts {
+					@chartCard(c)
+				}
+			</section>
+			<section class="page-break">
+				<h2 class="font-semibold">Alerts log</h2>
+				<table class="mt-1 w-full text-[11px]" data-testid="report-alerts">
+					<thead class="border-b border-slate-300 text-left text-slate-500">
+						<tr>
+							<th class="py-1 pr-2">Level</th>
+							<th class="py-1 pr-2">Alert</th>
+							<th class="py-1 pr-2">Status</th>
+							<th class="py-1">First fired</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-100">
+						for _, a := range d.Alerts {
+							<tr>
+								<td class="py-1 pr-2">{ levelName(a.Level) }</td>
+								<td class="py-1 pr-2">{ a.Title }</td>
+								<td class="py-1 pr-2">{ a.Status }</td>
+								<td class="py-1 whitespace-nowrap">{ a.When }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+				<p class="mt-6 text-xs text-slate-500">
+					Actual = certified bills and costs, not payments. Forecast (EAC) = actual + estimate to complete; variance = revised budget − forecast, minus means over budget.
+				</p>
+			</section>
+		</body>
+	</html>
+}
+
+templ reportKPIs(kpis []KPI) {
+	<div class="grid grid-cols-5 gap-2">
+		for _, k := range kpis {
+			<div class="rounded border border-slate-200 p-2" data-testid={ k.TestID }>
+				<p class="text-[10px] uppercase tracking-wide text-slate-500">{ k.Label }</p>
+				<p class="text-lg font-semibold">{ k.Value }</p>
+				<p
+					if k.Tone == "bad" {
+						class="text-[11px] font-medium text-red-700"
+					} else {
+						class="text-[11px] text-slate-600"
+					}
+				>{ k.Note }</p>
+			</div>
+		}
+	</div>
+}

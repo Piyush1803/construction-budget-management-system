@@ -174,6 +174,9 @@ func (f Forecast) add(o Forecast) Forecast {
 	}
 }
 
+// Add sums two forecasts, e.g. projects on a portfolio page.
+func (f Forecast) Add(o Forecast) Forecast { return f.add(o) }
+
 // RollUpForecast adds each head into its parent, like RollUp. A parent with
 // sub-heads shows their sum and no method; a head on its own keeps its own.
 func RollUpForecast(by map[string]Forecast, parent map[string]string) map[string]Forecast {

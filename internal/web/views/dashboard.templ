@@ -1,0 +1,254 @@
+package views
+
+import "strconv"
+
+templ chartScripts() {
+	<script src="/static/js/echarts.min.js" defer></script>
+	<script src="/static/js/charts.js" defer></script>
+}
+
+templ kpiTiles(kpis []KPI) {
+	<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+		for _, k := range kpis {
+			<div class="rounded-lg border border-slate-200 bg-white p-4" data-testid={ k.TestID }>
+				<p class="text-xs uppercase tracking-wide text-slate-500">{ k.Label }</p>
+				<p class="mt-1 text-xl font-semibold" data-testid="kpi-value">{ k.Value }</p>
+				if k.Note != "" {
+					<p
+						data-testid="kpi-note"
+						if k.Tone == "bad" {
+							class="mt-1 text-sm font-medium text-red-700"
+						} else if k.Tone == "good" {
+							class="mt-1 text-sm font-medium text-green-800"
+						} else {
+							class="mt-1 text-sm text-slate-600"
+						}
+					>{ k.Note }</p>
+				}
+			</div>
+		}
+	</div>
+}
+
+// chartCard draws a chart from its server-built option, with the same data
+// as a table under it.
+templ chartCard(c Chart) {
+	<figure class="rounded-lg border border-slate-200 bg-white p-4 break-inside-avoid" data-testid={ "chart-" + c.ID }>
+		<figcaption>
+			<h3 class="font-semibold">{ c.Title }</h3>
+			if c.Note != "" {
+				<p class="mt-1 text-sm text-slate-600">{ c.Note }</p>
+			}
+		</figcaption>
+		if c.Empty != "" {
+			<p class="mt-4 rounded-md bg-slate-50 px-3 py-6 text-center text-sm text-slate-600" data-testid="chart-empty">{ c.Empty }</p>
+		} else {
+			<div
+				class="mt-3 w-full"
+				style={ "height:" + strconv.Itoa(c.Height) + "px" }
+				data-chart={ c.Option }
+				role="img"
+				aria-label={ c.Title + ". The same figures are in the table below." }
+			></div>
+			<details class="mt-2 text-sm chart-table">
+				<summary class="cursor-pointer text-slate-600">Show as a table</summary>
+				@dataTable(c.Table)
+			</details>
+		}
+	</figure>
+}
+
+templ dataTable(t ChartTable) {
+	<div class="mt-2 overflow-x-auto">
+		<table class="min-w-full text-sm">
+			<thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+				<tr>
+					for i, h := range t.Head {
+						<th
+							if i == 0 {
+								class="px-2 py-1"
+							} else {
+								class="px-2 py-1 text-right"
+							}
+						>{ h }</th>
+					}
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-slate-100">
+				for _, r := range t.Rows {
+					<tr data-testid="table-row">
+						for i, v := range r {
+							<td
+								if i == 0 {
+									class="px-2 py-1"
+								} else {
+									class="px-2 py-1 text-right tabular-nums whitespace-nowrap"
+								}
+							>{ v }</td>
+						}
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+templ attentionList(items []AttentionItem) {
+	<ul class="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+		for _, a := range items {
+			<li class="p-3" data-testid="attention">
+				<div class="flex items-start gap-2">
+					<span class={ "mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium " + levelClass(a.Level) }>{ levelName(a.Level) }</span>
+					<div>
+						<a href={ templ.SafeURL(a.Link) } class="font-medium underline decoration-slate-300 hover:decoration-slate-900">{ a.Title }</a>
+						<p class="mt-1 text-sm text-slate-600">{ a.Why }</p>
+					</div>
+				</div>
+			</li>
+		}
+	</ul>
+}
+
+func levelName(l string) string {
+	switch l {
+	case "critical":
+		return "Critical"
+	case "high":
+		return "High"
+	}
+	return "Warning"
+}
+
+templ headLines(title string, lines []HeadLine, testid string) {
+	<div class="rounded-lg border border-slate-200 bg-white p-4" data-testid={ testid }>
+		<h3 class="font-semibold">{ title }</h3>
+		<ul class="mt-2 space-y-1 text-sm">
+			for _, h := range lines {
+				<li class="flex justify-between gap-3" data-testid="head-line" data-code={ h.Code }>
+					<a href={ templ.SafeURL(h.Link) } class="underline decoration-slate-300 hover:decoration-slate-900">{ h.Name }</a>
+					<span
+						if h.Over {
+							class="whitespace-nowrap font-medium text-red-700"
+						} else {
+							class="whitespace-nowrap font-medium text-green-800"
+						}
+					>{ h.VAC } ({ h.Pct })</span>
+				</li>
+			}
+		</ul>
+	</div>
+}
+
+templ DashboardPage(v *Viewer, d Dashboard) {
+	@Layout("Dashboard · "+d.Project.Name, v) {
+		@projectHeader(d.Project)
+		@projectNav(d.Project, "/dashboard")
+		<section class="mt-6" data-testid="dashboard">
+			<div class="flex flex-wrap items-end justify-between gap-3">
+				<div>
+					<h2 class="text-lg font-semibold">Dashboard</h2>
+					<p class="text-sm text-slate-600">As of { d.AsOf }. Amounts { d.Basis }.</p>
+				</div>
+				<div class="flex flex-wrap gap-2 text-sm">
+					<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/report.pdf") } class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white hover:bg-slate-700" data-testid="pdf-link">Monthly report (PDF)</a>
+					<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/report.xlsx") } class="rounded-md border border-slate-300 bg-white px-3 py-2 hover:bg-slate-100" data-testid="xlsx-link">All tables (Excel)</a>
+				</div>
+			</div>
+			if !d.Frozen {
+				<p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="not-frozen">
+					The original budget is not approved yet, so budgets show as zero.
+				</p>
+			}
+			<div class="mt-4">
+				@kpiTiles(d.KPIs)
+			</div>
+			<div class="mt-4 grid gap-4 lg:grid-cols-3">
+				<div class="lg:col-span-2">
+					<h3 class="mb-2 font-semibold">Needs attention</h3>
+					if len(d.Open) == 0 {
+						<p class="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="no-open-alerts">No open alerts.</p>
+					} else {
+						@attentionList(d.Open)
+					}
+					<p class="mt-2 text-sm text-slate-600">
+						<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/alerts") } class="underline">All alerts</a>
+						if d.Seen > 0 {
+							· { strconv.Itoa(d.Seen) } already seen
+						}
+					</p>
+				</div>
+				<div class="space-y-4">
+					if len(d.Overruns) > 0 {
+						@headLines("Forecast over budget", d.Overruns, "overruns")
+					}
+					if len(d.Savings) > 0 {
+						@headLines("Forecast under budget", d.Savings, "savings")
+					}
+				</div>
+			</div>
+			<div class="mt-6 grid gap-4 lg:grid-cols-2">
+				for _, c := range d.Charts {
+					@chartCard(c)
+				}
+			</div>
+		</section>
+		@chartScripts()
+	}
+}
+
+templ PortfolioPage(v *Viewer, p Portfolio) {
+	@Layout("Portfolio", v) {
+		<a href="/projects" class="text-sm text-slate-500 hover:underline">← Projects</a>
+		<h1 class="mt-2 text-2xl font-semibold">Portfolio</h1>
+		<p class="mt-1 text-sm text-slate-600">Every project you manage, with its forecast and open alerts.</p>
+		<div class="mt-4">
+			@kpiTiles(p.KPIs)
+		</div>
+		<div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+			<table class="min-w-full text-sm" data-testid="portfolio-table">
+				<thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+					<tr>
+						<th class="px-3 py-2">Project</th>
+						<th class="px-3 py-2 text-right">Revised budget</th>
+						<th class="px-3 py-2 text-right">Forecast</th>
+						<th class="px-3 py-2 text-right">Variance</th>
+						<th class="px-3 py-2 text-right">Work done</th>
+						<th class="px-3 py-2 text-right">Open alerts</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-slate-100">
+					for _, r := range p.Rows {
+						<tr data-testid="portfolio-row" data-code={ r.Code }>
+							<td class="px-3 py-2">
+								<a href={ templ.SafeURL("/projects/" + r.ID + "/dashboard") } class="font-medium underline decoration-slate-300 hover:decoration-slate-900">{ r.Name }</a>
+								<span class="block text-xs text-slate-500">{ r.Code } · { r.Location }</span>
+							</td>
+							if r.HasBudget {
+								<td class="px-3 py-2 text-right tabular-nums" data-testid="rb">{ r.RB }</td>
+								<td class="px-3 py-2 text-right tabular-nums" data-testid="eac">{ r.EAC }</td>
+								<td
+									data-testid="vac"
+									if r.Over {
+										class="px-3 py-2 text-right tabular-nums font-medium text-red-700"
+									} else {
+										class="px-3 py-2 text-right tabular-nums"
+									}
+								>{ r.VAC }</td>
+								<td class="px-3 py-2 text-right tabular-nums" data-testid="progress">{ r.Progress }</td>
+							} else {
+								<td colspan="4" class="px-3 py-2 text-right text-slate-500">No approved budget yet</td>
+							}
+							<td class="px-3 py-2 text-right" data-testid="open-alerts">
+								{ r.OpenAlerts }
+								<span class="block text-xs text-slate-500">{ r.OpenAlertsNote }</span>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		if len(p.Rows) == 0 {
+			<p class="mt-4 text-sm text-slate-600" data-testid="no-managed-projects">You do not manage any project yet.</p>
+		}
+	}
+}

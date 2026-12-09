@@ -155,6 +155,17 @@ Newest first. Each entry gives what was decided, why, and what would make us rev
 - **CSRF:** Go's `http.CrossOriginProtection` (Sec-Fetch-Site / Origin checks) instead of tokens. No token plumbing is needed in forms or HTMX. Revisit only if we must support browsers older than 2023.
 - **Demo logins** come from `cmd/seed` (admin, owner, pm and supervisor `@cbms.demo`). The password is taken from `SEED_PASSWORD` and is never committed. The supervisor is deliberately not on the second project, "Sohna Villas", so the demo can show a 403.
 
+## 2026-12-09 — Week 7: seed, dashboards, PDF and Excel
+
+- **The seed writes through the app's own forms.** `internal/seed` starts the real server in-process and posts every setup step, bill, measurement and attendance entry as the right role would. That way the demo data passes the same validation, audit log and alert engine as real data, and a broken form breaks the seed. It is deterministic: a fixed random source (PCG 2026, 7) and `client_uuid`s derived with UUIDv5. A second run finds the project and does nothing. `TestSeedStories` seeds a fresh copy and asserts every story through the UI.
+- **Story 5 deviates: the alert is high, not critical.** The forecast-overrun rule is critical from 10% over (Week 6), and story 1's ₹14.10 L on a ₹2.00 Cr head is 7.05%. Making it critical would need about ₹20 L of overrun, which breaks story 1. The seed keeps story 1 and fires 1 high + 2 warnings. Earthwork and foundation pass 95% used after the contingency transfers; the seed marks those two alerts as seen by the PM, so they show in the log and not in the open count.
+- **The planned S-curve is a standard curve.** There is no baseline schedule in the data model yet, so "planned" spreads the revised budget along a standard S-curve between the start and finish dates. Earned value uses the BOQ rate of the work measured.
+- **"Paid" is grouped by the month of the bill, not the payment date**, because bills store paid/unpaid, not a payment date.
+- **ECharts 6.1.0 is vendored** (`static/js/echarts.min.js`, 1.1 MB, SVG renderer) and loaded only on manager pages: the dashboard, portfolio and report. Supervisor pages stay light. Every chart has a table view with the same figures.
+- **The waterfall's value axis starts just below the smallest bar** (₹7.50 Cr in the demo), so the head-level changes are visible. The chart says so in its note.
+- **PDF through Gotenberg 8 is optional.** Set `GOTENBERG_URL`; without it, `report.pdf` returns a 503 page that says so, and the printable `report` page still works. The app sends Gotenberg the HTML plus the CSS and chart scripts, and Gotenberg waits for `window.chartsReady`. CI runs a Gotenberg service and checks that the PDF comes back in under 5 s.
+- **One Excel workbook per project** (`report.xlsx`) with sheets for the cost report, commitments, bills and costs, variations, labour, monthly figures and alerts. Money is written as rupee numbers with a ₹ number format, so it can be summed in Excel.
+
 ## 2026-12-07 — Week 0 stack and versions
 
 Versions were checked against GitHub releases on 2026-12-07. They are newer than the research report, which was written from mid-2025 knowledge.
