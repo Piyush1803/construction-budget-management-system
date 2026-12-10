@@ -24,6 +24,41 @@ Only Caddy is reachable from outside. CI runs this same stack on `https://localh
 - **Firewall:** open 22, 80 and 443/tcp, and 443/udp (HTTP/3). Close everything else.
 - **Docker:** install Docker Engine and the compose plugin from Docker's apt repository, following Docker's own install guide for Ubuntu. Add your user to the `docker` group.
 
+## 1b. A server that already runs nginx on 80/443
+
+If the VPS already serves other sites with nginx, Caddy cannot take ports 80 and 443. Leave nginx as the front door instead:
+
+1. In `/srv/cbms/.env` (section 2), add:
+
+   ```sh
+   CADDY_REPLICAS=0   # do not start Caddy
+   APP_PORT=8090      # the app listens on 127.0.0.1:8090 only; pick a free port
+   ```
+
+   `ACME_EMAIL` must still be set (compose checks it), but nothing uses it.
+2. Add an nginx site, `/etc/nginx/sites-available/<DOMAIN>.conf`, and link it into `sites-enabled`:
+
+   ```nginx
+   server {
+       server_name cbms-demo.<your-domain>;
+       client_max_body_size 25m;   # the app limits each upload itself
+       location / {
+           proxy_pass http://127.0.0.1:8090;
+           proxy_http_version 1.1;
+           proxy_set_header Host $host;
+           proxy_set_header X-Real-IP $remote_addr;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+           proxy_read_timeout 120s;  # the PDF report can take a few seconds
+       }
+       listen 80;
+       listen [::]:80;
+   }
+   ```
+3. Run `nginx -t && systemctl reload nginx`, then `certbot --nginx -d <DOMAIN>`. Certbot adds HTTPS and the http→https redirect, and its timer renews the certificate.
+
+The rest of this runbook is the same: the deploy workflow, backups, the seed and the demo reset all use the same compose file.
+
 ## 2. Deploy user, folder and secrets (one time, on the VPS)
 
 GitHub Actions deploys the code (section 7). The VPS only needs a user that can run Docker, a folder, and the `.env`:

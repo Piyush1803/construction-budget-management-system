@@ -1,13 +1,17 @@
 # Production / demo VPS stack. Run from the repo root on the VPS:
 #   docker compose -f deploy/compose.prod.yaml --env-file .env up -d --build
-# See docs/deploy.md. Only Caddy publishes ports; everything else stays on
-# the internal network.
+# See docs/deploy.md. Only Caddy publishes public ports; the app is also
+# published on loopback (APP_PORT) and everything else stays on the internal
+# network. On a host where nginx already owns 80/443, set CADDY_REPLICAS=0 in
+# .env and proxy nginx to 127.0.0.1:APP_PORT (docs/deploy.md section 1b).
 name: cbms-prod
 
 services:
   caddy:
     image: caddy:2
     restart: unless-stopped
+    deploy:
+      replicas: ${CADDY_REPLICAS:-1}
     ports:
       - "80:80"
       - "443:443"
@@ -37,6 +41,9 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
+    ports:
+      # Loopback only: for a host reverse proxy (nginx). Not reachable from outside.
+      - "127.0.0.1:${APP_PORT:-8090}:8080"
     volumes:
       - attachments:/data/attachments
     depends_on:
