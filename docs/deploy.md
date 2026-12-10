@@ -24,16 +24,19 @@ Only Caddy is reachable from outside. CI runs this same stack on `https://localh
 - **Firewall:** open 22, 80 and 443/tcp, and 443/udp (HTTP/3). Close everything else.
 - **Docker:** install Docker Engine and the compose plugin from Docker's apt repository, following Docker's own install guide for Ubuntu. Add your user to the `docker` group.
 
-## 2. The code and the secrets
+## 2. Deploy user, folder and secrets (one time, on the VPS)
 
-The repository is private. Give the server a read-only deploy key, then clone:
+GitHub Actions deploys the code (section 7). The VPS only needs a user that can run Docker, a folder, and the `.env`:
 
 ```sh
-git clone git@github.com:Piyush1803/construction-budget-management-system.git cbms
-cd cbms
+sudo adduser --disabled-password --gecos "" deploy
+sudo usermod -aG docker deploy
+sudo install -d -o deploy -g deploy /srv/cbms
+# Paste the public half of the deploy key (section 7) into this file:
+sudo -u deploy sh -c 'install -d -m 700 ~/.ssh && cat >> ~/.ssh/authorized_keys'
 ```
 
-Create `.env` in the repo root. Never commit it.
+Create `/srv/cbms/.env`, owned by `deploy`. It never leaves the VPS, and the deploy never overwrites it.
 
 ```sh
 DOMAIN=cbms-demo.<your-domain>
@@ -58,11 +61,12 @@ chmod 600 .env
 
 ## 3. Start, seed and check
 
+The first deploy (section 7) starts the stack. Then seed it once, as `deploy` in `/srv/cbms`:
+
 ```sh
-docker compose -f deploy/compose.prod.yaml --env-file .env up -d --build --wait
 read -rs SEED_PASSWORD; export SEED_PASSWORD   # the password for every demo login
 docker compose -f deploy/compose.prod.yaml --env-file .env run --rm -e SEED_PASSWORD --entrypoint /seed app
-sh deploy/smoke.sh "https://$DOMAIN" owner@cbms.demo "$SEED_PASSWORD"
+sh deploy/smoke.sh "https://$(grep ^DOMAIN= .env | cut -d= -f2)" owner@cbms.demo "$SEED_PASSWORD"
 ```
 
 - **Logins:** the seed prints one per role: `admin@`, `owner@`, `pm@` and `supervisor@cbms.demo`.
@@ -110,12 +114,54 @@ $C run --rm --entrypoint sh -v cbms-prod_attachments:/a backup -c 'tar -xzf /bac
 
 CI restores a fresh backup on every push and checks that it has the cost entries.
 
-## 6. Updating and logs
+## 6. Logs
 
 ```sh
-git pull
-docker compose -f deploy/compose.prod.yaml --env-file .env up -d --build --wait
+cd /srv/cbms
 docker compose -f deploy/compose.prod.yaml --env-file .env logs -f app   # JSON logs
+cat REVISION                                                            # the commit that is live
 ```
 
-Migrations run when the app starts. Take a backup before pulling a version that adds a migration.
+Migrations run when the app starts. Every deploy takes a backup first.
+
+## 7. Continuous deployment with GitHub Actions
+
+`.github/workflows/deploy.yml` runs after `ci` passes on `main`, and on demand from **Actions → deploy → Run workflow**. On the VPS it:
+
+1. takes a backup;
+2. copies the commit to `DEPLOY_PATH` with rsync over SSH (`.env`, `backups/` and `data/` are never touched);
+3. runs `docker compose up -d --build --wait`;
+4. runs `deploy/smoke.sh` against `DEMO_URL`.
+
+Until the settings below exist, it skips with a notice.
+
+**Deploy key:** a dedicated key, used only for this:
+
+```sh
+ssh-keygen -t ed25519 -N "" -C cbms-deploy -f cbms-deploy
+```
+
+`cbms-deploy.pub` goes into `~deploy/.ssh/authorized_keys` on the VPS. `cbms-deploy` goes into GitHub, then delete both local files.
+
+**Known host:** from the VPS itself, so the host key is not taken on trust from the network:
+
+```sh
+ssh-keyscan -t ed25519 localhost | sed "s/^localhost/<VPS IP or name>/"
+```
+
+Use the same name or IP as in `VPS_HOST`. If SSH is not on port 22, the line must start with `[name]:port`.
+
+**GitHub:** go to **Settings → Environments → New environment** and name it `production`. Optionally, add yourself as a required reviewer, so each deploy waits for your click. Then add these:
+
+| Kind | Name | Value |
+|---|---|---|
+| Secret | `VPS_HOST` | server IP or name |
+| Secret | `VPS_USER` | `deploy` |
+| Secret | `VPS_PORT` | SSH port (optional; default 22) |
+| Secret | `VPS_SSH_KEY` | the private key `cbms-deploy` |
+| Secret | `VPS_KNOWN_HOSTS` | the known-host line above |
+| Secret | `DEPLOY_PATH` | `/srv/cbms` |
+| Secret | `SEED_PASSWORD` | the demo password, for the smoke test login. Add it **after** the first seed: before that there is no login, and only `/healthz` is checked. |
+| Variable | `DEMO_URL` | `https://cbms-demo.<your-domain>` |
+
+**Rollback:** run the workflow from an older commit (**Run workflow → Use workflow from**, a tag or branch), or revert the commit on `main`.

@@ -1,0 +1,105 @@
+name: deploy
+
+# Deploys main to the demo VPS after `ci` passes, or on demand (Actions →
+# deploy → Run workflow). The code is copied with rsync over SSH, so the VPS
+# needs no GitHub access. Setup and the secrets it needs: docs/deploy.md.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer one waits instead of cancelling a half-done one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ secrets.VPS_PORT }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      DEMO_URL: ${{ vars.DEMO_URL }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Check the deploy settings
+        id: cfg
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "::notice::VPS_HOST, VPS_USER and DEPLOY_PATH are not set for the production environment; nothing deployed. See docs/deploy.md."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: SSH key and known host
+        if: steps.cfg.outputs.ok == 'true'
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          [ -n "$VPS_SSH_KEY" ] && [ -n "$VPS_KNOWN_HOSTS" ] || { echo "::error::set VPS_SSH_KEY and VPS_KNOWN_HOSTS"; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts && chmod 644 ~/.ssh/known_hosts
+          {
+            echo "Host vps"
+            echo "  HostName $VPS_HOST"
+            echo "  User $VPS_USER"
+            echo "  Port ${VPS_PORT:-22}"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking yes"
+            echo "  ServerAliveInterval 30"
+          } > ~/.ssh/config
+          ssh vps 'docker compose version && test -f "'"$DEPLOY_PATH"'/.env"' ||
+            { echo "::error::cannot reach the VPS, or $DEPLOY_PATH/.env is missing (one-time setup in docs/deploy.md)"; exit 1; }
+
+      - name: Back up before deploying
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          ssh vps "cd '$DEPLOY_PATH' && if docker compose -f deploy/compose.prod.yaml --env-file .env ps --status running --services 2>/dev/null | grep -qx backup; then
+            docker compose -f deploy/compose.prod.yaml --env-file .env exec -T backup /bin/sh /backup.sh now; else echo 'first deploy: nothing to back up'; fi"
+
+      - name: Copy the code
+        if: steps.cfg.outputs.ok == 'true'
+        # .env, backups/ and data/ live only on the VPS: excluded, so --delete keeps them.
+        run: |
+          echo "$SHA" > REVISION
+          rsync -az --delete --exclude .git/ --exclude .env --exclude /backups/ --exclude /data/ ./ "vps:$DEPLOY_PATH/"
+
+      - name: Build and start
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          ssh vps "cd '$DEPLOY_PATH' && docker compose -f deploy/compose.prod.yaml --env-file .env up -d --build --wait --wait-timeout 300 && docker image prune -f >/dev/null"
+
+      - name: Smoke test
+        if: steps.cfg.outputs.ok == 'true' && env.DEMO_URL != ''
+        env:
+          SMOKE_EMAIL: ${{ vars.SMOKE_EMAIL || 'owner@cbms.demo' }}
+          SMOKE_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+        run: |
+          if [ -n "$SMOKE_PASSWORD" ]; then
+            sh deploy/smoke.sh "$DEMO_URL" "$SMOKE_EMAIL" "$SMOKE_PASSWORD"
+          else
+            echo "::notice::SEED_PASSWORD not set: only the health check runs"
+            curl -fsS --retry 10 --retry-all-errors --retry-delay 3 "$DEMO_URL/healthz"
+          fi
+
+      - name: Logs on failure
+        if: failure() && steps.cfg.outputs.ok == 'true'
+        run: ssh vps "cd '$DEPLOY_PATH' && docker compose -f deploy/compose.prod.yaml --env-file .env logs --tail 150" || true
