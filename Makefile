@@ -76,7 +76,7 @@ seed: ## Load the demo logins and projects (password = SEED_PASSWORD)
 	go run ./cmd/seed
 
 .PHONY: test
-test: db-up ## Run all tests (unit + database); -race where cgo is available (not on plain Windows)
+test: db-up css ## Run all tests (unit + database; css because the PDF handler embeds app.css); -race where cgo is available (not on plain Windows)
 	go test $(if $(filter windows,$(OS_GO)),,-race) -count=1 ./...
 
 .PHONY: vet
