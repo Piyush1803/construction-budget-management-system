@@ -1,0 +1,22 @@
+# HTTPS front door for the demo VPS. Caddy gets and renews the Let's Encrypt
+# certificate for $DOMAIN by itself; ports 80 and 443 must reach this box and
+# the domain's A record must point at it.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	# The app limits each upload itself (bill photos 10 MB, BOQ files less);
+	# this only stops anything far larger at the door.
+	request_body {
+		max_size 25MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy app:8080
+}

@@ -35,4 +35,6 @@ Mason ₹1,000 · Carpenter ₹1,000 · Bar bender ₹950 · Electrician ₹1,00
 7. The alert fires.
 8. Download the PDF report.
 
+`TestSeedStories` runs steps 1–8 twice in a row on the seeded data. In step 6 the supervisor enters a steel bill: 6 MT at ₹84,000 (₹5,04,000), against SS-02. Superstructure then goes past 10% over, and in step 7 its alert escalates from high to **critical**, with an email. Run `deploy/reset-demo.sh` before a real demo to get the seeded figures back.
+
 Any change to seed data must keep all five stories true. Add a test that asserts them.

@@ -77,7 +77,7 @@ func AlertsSection(d Alerts) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"alerts\" class=\"mt-6\" data-testid=\"alerts\"><h2 class=\"text-lg font-semibold\">Alerts</h2><p class=\"mt-1 text-sm text-slate-600\">The figures are checked after every change and once an hour. An alert closes by itself once its figure is back under the threshold, with a 2-point margin.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"alerts\" class=\"mt-6\" data-testid=\"alerts\"><h2 class=\"text-lg font-semibold\">Alerts <span class=\"font-normal text-slate-500\">· चेतावनी</span></h2><p class=\"mt-1 text-sm text-slate-600\">The figures are checked after every change and once an hour. An alert closes by itself once its figure is back under the threshold, with a 2-point margin.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

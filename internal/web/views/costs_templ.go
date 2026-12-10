@@ -89,7 +89,7 @@ func CostsSection(d CostEntries) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"costs\" class=\"mt-6\" data-testid=\"costs\"><h2 class=\"text-lg font-semibold\">Bills &amp; costs</h2><p class=\"mt-1 text-sm text-slate-600\">Enter a bill when it is certified, not when it is paid. Amounts are before GST; the cost report counts them ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"costs\" class=\"mt-6\" data-testid=\"costs\"><h2 class=\"text-lg font-semibold\">Bills &amp; costs <span class=\"font-normal text-slate-500\">· बिल और खर्च</span></h2><p class=\"mt-1 text-sm text-slate-600\">Enter a bill when it is certified, not when it is paid. Amounts are before GST; the cost report counts them ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -200,15 +200,15 @@ func CostsSection(d CostEntries) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = selectField("kind", "Type", d.Form.Kind, costKinds, "", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = selectField("kind", "Type · प्रकार", d.Form.Kind, costKinds, "", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = textField("entry_date", "Bill date", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = textField("entry_date", "Bill date · बिल की तारीख़", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = textField("ref_no", "Bill number", d.Form.RefNo, d.Form.Errors, templ.Attributes{"maxlength": "40"}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = textField("ref_no", "Bill number · बिल नंबर", d.Form.RefNo, d.Form.Errors, templ.Attributes{"maxlength": "40"}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -216,7 +216,7 @@ func CostsSection(d CostEntries) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = selectField("commitment_id", "Against order (optional)", d.Form.CommitmentID, d.Commitments, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = selectField("commitment_id", "Against order (optional) · ऑर्डर", d.Form.CommitmentID, d.Commitments, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -228,11 +228,11 @@ func CostsSection(d CostEntries) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = selectField("item_id", "BOQ item (optional)", d.Form.ItemID, d.Items, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = selectField("item_id", "BOQ item (optional) · BOQ आइटम", d.Form.ItemID, d.Items, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = selectField("head_id", "Cost head", d.Form.HeadID, d.Heads, "From the order or BOQ item", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = selectField("head_id", "Cost head · खर्च का मद", d.Form.HeadID, d.Heads, "From the order or BOQ item", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -240,11 +240,11 @@ func CostsSection(d CostEntries) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = selectField("vendor_id", "Vendor (optional)", d.Form.VendorID, d.Vendors, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = selectField("vendor_id", "Vendor (optional) · वेंडर", d.Form.VendorID, d.Vendors, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = selectField("area_id", "Area (optional)", d.Form.AreaID, d.Areas, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = selectField("area_id", "Area (optional) · जगह", d.Form.AreaID, d.Areas, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -252,7 +252,7 @@ func CostsSection(d CostEntries) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = textField("taxable", "Taxable value ₹ (before GST; minus for a credit note)", d.Form.Taxable, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = textField("taxable", "Amount ₹ before GST · GST से पहले रकम (credit note: minus)", d.Form.Taxable, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -280,7 +280,7 @@ func CostsSection(d CostEntries) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = textField("paid", "Paid so far ₹", d.Form.Paid, d.Form.Errors, templ.Attributes{"inputmode": "decimal"}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = textField("paid", "Paid so far ₹ · अब तक भुगतान", d.Form.Paid, d.Form.Errors, templ.Attributes{"inputmode": "decimal"}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -288,11 +288,11 @@ func CostsSection(d CostEntries) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = textField("description", "Description (optional)", d.Form.Description, d.Form.Errors, templ.Attributes{"maxlength": "300"}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = textField("description", "Description (optional) · विवरण", d.Form.Description, d.Form.Errors, templ.Attributes{"maxlength": "300"}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<label class=\"block\"><span class=\"text-sm font-medium text-slate-700\">Photo or PDF of the bill (optional, up to 10 MB)</span> <input type=\"file\" name=\"attachment\" accept=\"image/jpeg,image/png,image/webp,application/pdf\" capture=\"environment\" class=\"mt-1 block w-full text-base\"> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<label class=\"block\"><span class=\"text-sm font-medium text-slate-700\">Photo or PDF of the bill · बिल की फ़ोटो (optional, up to 10 MB)</span> <input type=\"file\" name=\"attachment\" accept=\"image/jpeg,image/png,image/webp,application/pdf\" capture=\"environment\" class=\"mt-1 block w-full text-base\"> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -355,7 +355,7 @@ func CostsSection(d CostEntries) templ.Component {
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, ">Save entry</button></div></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, ">Save entry · सेव करें</button></div></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

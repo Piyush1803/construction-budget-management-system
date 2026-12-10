@@ -81,7 +81,7 @@ func ProgressSection(d Progress) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"progress\" class=\"mt-6\" data-testid=\"progress\"><h2 class=\"text-lg font-semibold\">Progress</h2><p class=\"mt-1 text-sm text-slate-600\">Record the quantity done since the last measurement, as in the measurement book.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<section id=\"progress\" class=\"mt-6\" data-testid=\"progress\"><h2 class=\"text-lg font-semibold\">Progress <span class=\"font-normal text-slate-500\">· काम की प्रगति</span></h2><p class=\"mt-1 text-sm text-slate-600\">Record the quantity done since the last measurement, as in the measurement book.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -175,7 +175,7 @@ func ProgressSection(d Progress) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = selectField("item_id", "BOQ item", d.Form.ItemID, d.ItemOpts, "Choose…", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = selectField("item_id", "BOQ item · BOQ आइटम", d.Form.ItemID, d.ItemOpts, "Choose…", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -183,11 +183,11 @@ func ProgressSection(d Progress) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = textField("qty", "Quantity done", d.Form.Qty, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = textField("qty", "Quantity done · कितना काम हुआ", d.Form.Qty, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = textField("measured_on", "Date", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = textField("measured_on", "Date · तारीख़", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -195,11 +195,11 @@ func ProgressSection(d Progress) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = selectField("area_id", "Area (optional)", d.Form.AreaID, d.Areas, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = selectField("area_id", "Area (optional) · जगह", d.Form.AreaID, d.Areas, "—", d.Form.Errors).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = textField("note", "Note (optional)", d.Form.Note, d.Form.Errors, templ.Attributes{"maxlength": "300"}).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = textField("note", "Note (optional) · टिप्पणी", d.Form.Note, d.Form.Errors, templ.Attributes{"maxlength": "300"}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -243,7 +243,7 @@ func ProgressSection(d Progress) templ.Component {
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, ">Save measurement</button></div></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, ">Save measurement · सेव करें</button></div></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

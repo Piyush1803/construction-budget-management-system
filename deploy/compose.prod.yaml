@@ -1,0 +1,90 @@
+# Production / demo VPS stack. Run from the repo root on the VPS:
+#   docker compose -f deploy/compose.prod.yaml --env-file .env up -d --build
+# See docs/deploy.md. Only Caddy publishes ports; everything else stays on
+# the internal network.
+name: cbms-prod
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env, e.g. demo.example.com}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env (certificate expiry notices)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  app:
+    build: ..
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://cbms:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/cbms?sslmode=disable
+      APP_BASE_URL: https://${DOMAIN}
+      ATTACHMENT_DIR: /data/attachments
+      GOTENBERG_URL: http://gotenberg:3000
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      - attachments:/data/attachments
+    depends_on:
+      db:
+        condition: service_healthy
+      gotenberg:
+        condition: service_started
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cbms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: cbms
+    volumes:
+      - dbdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cbms -d cbms"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    restart: unless-stopped
+
+  # Nightly pg_dump + attachments tar into ./backups on the host (BACKUP_AT,
+  # local time). Run one now: docker compose -f deploy/compose.prod.yaml exec backup /backup.sh now
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Kolkata
+      BACKUP_AT: ${BACKUP_AT:-02:30}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ../backups:/backups
+      - attachments:/attachments:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dbdata:
+  attachments:
+  caddy_data:
+  caddy_config:

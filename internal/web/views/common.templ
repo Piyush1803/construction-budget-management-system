@@ -48,14 +48,22 @@ templ projectNav(p ProjectItem, active string) {
 			if p.CanManage {
 				@navTab(p, "/dashboard", "Dashboard", active)
 			}
-			@navTab(p, "/cost-heads", "Cost heads", active)
-			@navTab(p, "/boq", "BOQ", active)
-			@navTab(p, "/areas", "Areas", active)
-			@navTab(p, "/costs", "Bills & costs", active)
-			@navTab(p, "/progress", "Progress", active)
-			@navTab(p, "/attendance", "Attendance", active)
+			if p.CanManage {
+				@navTab(p, "/cost-heads", "Cost heads", active)
+				@navTab(p, "/boq", "BOQ", active)
+				@navTab(p, "/areas", "Areas", active)
+			}
+			// Site entry first, so a supervisor's tabs are on a phone's screen.
+			@navTab(p, "/attendance", "Attendance · हाज़िरी", active)
+			@navTab(p, "/costs", "Bills & costs · बिल", active)
+			@navTab(p, "/progress", "Progress · प्रगति", active)
+			@navTab(p, "/alerts", "Alerts · चेतावनी", active)
 			@navTab(p, "/labour", "Labour", active)
-			@navTab(p, "/alerts", "Alerts", active)
+			if !p.CanManage {
+				@navTab(p, "/cost-heads", "Cost heads", active)
+				@navTab(p, "/boq", "BOQ", active)
+				@navTab(p, "/areas", "Areas", active)
+			}
 			if p.CanManage {
 				@navTab(p, "/cost-report", "Cost report", active)
 				@navTab(p, "/commitments", "Commitments", active)

@@ -3,6 +3,7 @@ package seed_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -65,8 +66,9 @@ func TestSeedStories(t *testing.T) {
 		t.Fatalf("a second run must leave the project alone: created=%v err=%v", again.Created, err)
 	}
 
+	mail := &notify.Capture{}
 	srv := httptest.NewServer(web.NewServer(pool, web.Options{
-		SessionStore: memstore.New(), Mailer: &notify.Capture{}, GotenbergURL: os.Getenv("GOTENBERG_URL"),
+		SessionStore: memstore.New(), Mailer: mail, GotenbergURL: os.Getenv("GOTENBERG_URL"), SyncAlerts: true,
 	}).Routes())
 	defer srv.Close()
 	owner := login(t, srv.URL, res.Emails["owner"])
@@ -146,6 +148,15 @@ func TestSeedStories(t *testing.T) {
 	// Six months of actuals; progress about 55%.
 	if got := cell(t, report, `data-testid="cost-total"`, "progress"); got < "50" || got > "58" {
 		t.Errorf("project progress = %s, want about 55%%", got)
+	}
+
+	// Last, because the supervisor's steel bill changes the figures.
+	for run := 1; run <= 2; run++ {
+		if !t.Run(fmt.Sprintf("demo script run %d", run), func(t *testing.T) {
+			demoScript(t, srv.URL, p, res.Emails, mail, run)
+		}) {
+			break
+		}
 	}
 }
 

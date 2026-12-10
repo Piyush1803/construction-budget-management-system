@@ -109,7 +109,9 @@ type AuditRow struct {
 
 // hxPost makes a form or button post with HTMX and swap target with the answer.
 func hxPost(url, target string) templ.Attributes {
-	return templ.Attributes{"hx-post": url, "hx-target": target, "hx-swap": "outerHTML"}
+	// hx-disable stops a second tap on a slow connection from posting twice
+	// (the client_uuid would also catch it, but the user sees why nothing happens).
+	return templ.Attributes{"hx-post": url, "hx-target": target, "hx-swap": "outerHTML", "hx-disable": "find button"}
 }
 
 func hxGet(url, target string) templ.Attributes {

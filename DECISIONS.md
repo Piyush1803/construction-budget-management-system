@@ -155,6 +155,16 @@ Newest first. Each entry gives what was decided, why, and what would make us rev
 - **CSRF:** Go's `http.CrossOriginProtection` (Sec-Fetch-Site / Origin checks) instead of tokens. No token plumbing is needed in forms or HTMX. Revisit only if we must support browsers older than 2023.
 - **Demo logins** come from `cmd/seed` (admin, owner, pm and supervisor `@cbms.demo`). The password is taken from `SEED_PASSWORD` and is never committed. The supervisor is deliberately not on the second project, "Sohna Villas", so the demo can show a 403.
 
+## 2026-12-10 — Week 8: polish and deploy
+
+- **Hindi labels only on the supervisor's screens**, written "English · हिन्दी" so the English a manager or a test looks for is unchanged. Full Hindi stays in the v2 backlog. For a user who does not manage the project, the site tabs (attendance, bills, progress, alerts) come first in the tab bar, and the current tab is scrolled into view on a phone.
+- **Loading state is CSS on `.htmx-request`**, which htmx 4 puts on the form or link that sent the request: a spinner on the button. `hx-disable="find button"` on every HTMX form stops a second tap while the first is in flight. The `client_uuid` would also catch a double post; this makes the wait visible.
+- **The VPS stack is plain Docker Compose with Caddy** (`deploy/compose.prod.yaml`). Caddy handles the certificate, so there is no certbot or nginx config. Only Caddy publishes ports. The app image also carries the `seed` binary, so the demo can be seeded and reset on the server.
+- **Attachments stay on a local Docker volume, not S3** (revisiting the Week 4 note): there is one app server, and the volume is in the nightly backup. Move to S3-compatible storage when there is more than one app server.
+- **Backups are a `pg_dump -Fc` plus a tar of the attachments, nightly**, kept 14 days, from a small service in the same compose file. The off-site copy is left to the operator (docs/deploy.md), because it needs credentials for wherever the copy goes.
+- **CI rehearses the deploy** (`deploy` job): it builds the image, runs the production stack on `https://localhost` with Caddy's local CA, seeds, runs the smoke test twice, takes a backup and restores it into a scratch database, then resets the demo and smoke-tests again. The Docker engine on the development machine does not work, so CI is where this is proven.
+- **The demo script changes the demo.** In step 6 the supervisor's steel bill (6 MT at ₹84,000) takes Superstructure past 10% over, so the alert escalates to critical with an email. That is story 5's "critical" happening live. A second run still works, but the steel rate shows the new figure. `deploy/reset-demo.sh` puts the seeded figures back before a real demo.
+
 ## 2026-12-09 — Week 7: seed, dashboards, PDF and Excel
 
 - **The seed writes through the app's own forms.** `internal/seed` starts the real server in-process and posts every setup step, bill, measurement and attendance entry as the right role would. That way the demo data passes the same validation, audit log and alert engine as real data, and a broken form breaks the seed. It is deterministic: a fixed random source (PCG 2026, 7) and `client_uuid`s derived with UUIDv5. A second run finds the project and does nothing. `TestSeedStories` seeds a fresh copy and asserts every story through the UI.

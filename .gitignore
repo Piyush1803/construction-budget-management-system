@@ -20,3 +20,6 @@ Thumbs.db
 
 # Uploaded attachments in local dev
 /data/
+
+# Database backups on the VPS (deploy/compose.prod.yaml)
+/backups/

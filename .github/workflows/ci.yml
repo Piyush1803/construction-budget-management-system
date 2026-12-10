@@ -66,3 +66,52 @@ jobs:
 
       - name: Build
         run: CGO_ENABLED=0 go build -trimpath -o /dev/null ./cmd/app
+
+  # Rehearses the VPS deploy: the production compose stack (Caddy HTTPS, app
+  # image, Postgres, Gotenberg, backups) on https://localhost with Caddy's
+  # local CA, then seed, smoke test, a backup, and a restore of that backup.
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f deploy/compose.prod.yaml --env-file .env
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the production stack
+        run: |
+          {
+            echo DOMAIN=localhost
+            echo ACME_EMAIL=ci@example.com
+            echo "POSTGRES_PASSWORD=ci-$(openssl rand -hex 12)"
+          } > .env
+          $COMPOSE up -d --build --wait --wait-timeout 300
+
+      - name: Seed the demo
+        run: $COMPOSE run --rm -e SEED_PASSWORD=ci-demo-password --entrypoint /seed app
+
+      - name: Smoke test over HTTPS, twice
+        run: |
+          CURL_OPTS=-k sh deploy/smoke.sh https://localhost owner@cbms.demo ci-demo-password
+          CURL_OPTS=-k sh deploy/smoke.sh https://localhost owner@cbms.demo ci-demo-password
+
+      - name: Backup, then restore it into a scratch database
+        run: |
+          $COMPOSE exec -T backup /bin/sh /backup.sh now
+          ls -l backups
+          $COMPOSE exec -T backup sh -ec '
+            dump=$(ls -t /backups/cbms-*.dump | head -1)
+            createdb -h db -U cbms restore_check
+            pg_restore -h db -U cbms -d restore_check --no-owner "$dump"
+            n=$(psql -h db -U cbms -d restore_check -tAc "SELECT count(*) FROM cost_entries")
+            echo "restored $n cost entries"
+            [ "$n" -gt 0 ]
+            tar -tzf "$(ls -t /backups/attachments-*.tar.gz | head -1)" >/dev/null'
+
+      - name: Reset the demo, then smoke test again
+        run: |
+          SEED_PASSWORD=ci-demo-password sh deploy/reset-demo.sh
+          CURL_OPTS=-k sh deploy/smoke.sh https://localhost owner@cbms.demo ci-demo-password
+
+      - name: Logs on failure
+        if: failure()
+        run: $COMPOSE logs --tail 200

@@ -2,3 +2,29 @@
 
 /* Scan templ components for class names. Paths are relative to this file. */
 @source "../views";
+
+/* Loading state. htmx puts .htmx-request on the element that sent the
+   request: the form for a save, the link for an edit/cancel. */
+@layer components {
+  .htmx-request { cursor: progress; }
+  form.htmx-request button[type="submit"],
+  a.htmx-request { opacity: 0.7; }
+  form.htmx-request button[type="submit"]::after,
+  a.htmx-request::after {
+    content: "";
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-left: 0.5em;
+    vertical-align: -0.1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 9999px;
+    animation: cbms-spin 0.7s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    form.htmx-request button[type="submit"]::after,
+    a.htmx-request::after { animation: none; border-right-color: currentColor; opacity: 0.5; }
+  }
+}
+@keyframes cbms-spin { to { transform: rotate(360deg); } }

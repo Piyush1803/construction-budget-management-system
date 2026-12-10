@@ -22,7 +22,7 @@ var costKinds = []Option{
 
 templ CostsSection(d CostEntries) {
 	<section id="costs" class="mt-6" data-testid="costs">
-		<h2 class="text-lg font-semibold">Bills &amp; costs</h2>
+		<h2 class="text-lg font-semibold">Bills &amp; costs <span class="font-normal text-slate-500">· बिल और खर्च</span></h2>
 		<p class="mt-1 text-sm text-slate-600">
 			Enter a bill when it is certified, not when it is paid. Amounts are before GST; the cost report counts them { d.Basis }.
 		</p>
@@ -38,23 +38,23 @@ templ CostsSection(d CostEntries) {
 					<input type="hidden" name="client_uuid" value={ d.Form.ClientUUID }/>
 					@formError(d.Form.Errors)
 					<div class="grid gap-3 sm:grid-cols-3">
-						@selectField("kind", "Type", d.Form.Kind, costKinds, "", d.Form.Errors)
-						@textField("entry_date", "Bill date", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true})
-						@textField("ref_no", "Bill number", d.Form.RefNo, d.Form.Errors, templ.Attributes{"maxlength": "40"})
+						@selectField("kind", "Type · प्रकार", d.Form.Kind, costKinds, "", d.Form.Errors)
+						@textField("entry_date", "Bill date · बिल की तारीख़", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true})
+						@textField("ref_no", "Bill number · बिल नंबर", d.Form.RefNo, d.Form.Errors, templ.Attributes{"maxlength": "40"})
 					</div>
 					<div class="grid gap-3 sm:grid-cols-2">
-						@selectField("commitment_id", "Against order (optional)", d.Form.CommitmentID, d.Commitments, "—", d.Form.Errors)
+						@selectField("commitment_id", "Against order (optional) · ऑर्डर", d.Form.CommitmentID, d.Commitments, "—", d.Form.Errors)
 						@textField("ra_no", "RA bill no. (RA bills only)", d.Form.RANo, d.Form.Errors, templ.Attributes{"inputmode": "numeric", "maxlength": "4"})
 					</div>
 					<div class="grid gap-3 sm:grid-cols-2">
-						@selectField("item_id", "BOQ item (optional)", d.Form.ItemID, d.Items, "—", d.Form.Errors)
-						@selectField("head_id", "Cost head", d.Form.HeadID, d.Heads, "From the order or BOQ item", d.Form.Errors)
+						@selectField("item_id", "BOQ item (optional) · BOQ आइटम", d.Form.ItemID, d.Items, "—", d.Form.Errors)
+						@selectField("head_id", "Cost head · खर्च का मद", d.Form.HeadID, d.Heads, "From the order or BOQ item", d.Form.Errors)
 					</div>
 					<div class="grid gap-3 sm:grid-cols-2">
-						@selectField("vendor_id", "Vendor (optional)", d.Form.VendorID, d.Vendors, "—", d.Form.Errors)
-						@selectField("area_id", "Area (optional)", d.Form.AreaID, d.Areas, "—", d.Form.Errors)
+						@selectField("vendor_id", "Vendor (optional) · वेंडर", d.Form.VendorID, d.Vendors, "—", d.Form.Errors)
+						@selectField("area_id", "Area (optional) · जगह", d.Form.AreaID, d.Areas, "—", d.Form.Errors)
 					</div>
-					@textField("taxable", "Taxable value ₹ (before GST; minus for a credit note)", d.Form.Taxable, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+					@textField("taxable", "Amount ₹ before GST · GST से पहले रकम (credit note: minus)", d.Form.Taxable, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
 					<div class="grid grid-cols-3 gap-3">
 						@textField("gst_rate", "GST %", d.Form.GSTRate, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
 						@textField("tds_rate", "TDS %", d.Form.TDSRate, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
@@ -62,18 +62,18 @@ templ CostsSection(d CostEntries) {
 					</div>
 					<div class="grid gap-3 sm:grid-cols-2">
 						@textField("other", "Other deductions ₹", d.Form.Other, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
-						@textField("paid", "Paid so far ₹", d.Form.Paid, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
+						@textField("paid", "Paid so far ₹ · अब तक भुगतान", d.Form.Paid, d.Form.Errors, templ.Attributes{"inputmode": "decimal"})
 					</div>
-					@textField("description", "Description (optional)", d.Form.Description, d.Form.Errors, templ.Attributes{"maxlength": "300"})
+					@textField("description", "Description (optional) · विवरण", d.Form.Description, d.Form.Errors, templ.Attributes{"maxlength": "300"})
 					<label class="block">
-						<span class="text-sm font-medium text-slate-700">Photo or PDF of the bill (optional, up to 10 MB)</span>
+						<span class="text-sm font-medium text-slate-700">Photo or PDF of the bill · बिल की फ़ोटो (optional, up to 10 MB)</span>
 						<input type="file" name="attachment" accept="image/jpeg,image/png,image/webp,application/pdf" capture="environment" class="mt-1 block w-full text-base"/>
 						if msg, ok := d.Form.Errors["attachment"]; ok {
 							<span class="mt-1 block text-sm text-red-700" data-testid="error-attachment">{ msg }</span>
 						}
 					</label>
 					<div>
-						<button type="submit" class={ btnPrimary + " w-full sm:w-auto" }>Save entry</button>
+						<button type="submit" class={ btnPrimary + " w-full sm:w-auto" }>Save entry · सेव करें</button>
 					</div>
 				</form>
 			}

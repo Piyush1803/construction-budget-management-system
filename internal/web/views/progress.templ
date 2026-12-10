@@ -14,7 +14,7 @@ func (d Progress) url(suffix string) string {
 
 templ ProgressSection(d Progress) {
 	<section id="progress" class="mt-6" data-testid="progress">
-		<h2 class="text-lg font-semibold">Progress</h2>
+		<h2 class="text-lg font-semibold">Progress <span class="font-normal text-slate-500">· काम की प्रगति</span></h2>
 		<p class="mt-1 text-sm text-slate-600">Record the quantity done since the last measurement, as in the measurement book.</p>
 		@sectionError(d.Error)
 		if d.Saved != "" {
@@ -27,15 +27,15 @@ templ ProgressSection(d Progress) {
 				<form method="post" action={ templ.SafeURL(d.url("")) } { hxPost(d.url(""), "#progress")... } class="mt-4 grid gap-3 rounded-lg border border-slate-200 bg-white p-4" data-testid="measure-form">
 					<input type="hidden" name="client_uuid" value={ d.Form.ClientUUID }/>
 					@formError(d.Form.Errors)
-					@selectField("item_id", "BOQ item", d.Form.ItemID, d.ItemOpts, "Choose…", d.Form.Errors)
+					@selectField("item_id", "BOQ item · BOQ आइटम", d.Form.ItemID, d.ItemOpts, "Choose…", d.Form.Errors)
 					<div class="grid grid-cols-2 gap-3">
-						@textField("qty", "Quantity done", d.Form.Qty, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
-						@textField("measured_on", "Date", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true})
+						@textField("qty", "Quantity done · कितना काम हुआ", d.Form.Qty, d.Form.Errors, templ.Attributes{"inputmode": "decimal", "required": true})
+						@textField("measured_on", "Date · तारीख़", d.Form.Date, d.Form.Errors, templ.Attributes{"type": "date", "required": true})
 					</div>
-					@selectField("area_id", "Area (optional)", d.Form.AreaID, d.Areas, "—", d.Form.Errors)
-					@textField("note", "Note (optional)", d.Form.Note, d.Form.Errors, templ.Attributes{"maxlength": "300"})
+					@selectField("area_id", "Area (optional) · जगह", d.Form.AreaID, d.Areas, "—", d.Form.Errors)
+					@textField("note", "Note (optional) · टिप्पणी", d.Form.Note, d.Form.Errors, templ.Attributes{"maxlength": "300"})
 					<div>
-						<button type="submit" class={ btnPrimary + " w-full sm:w-auto" }>Save measurement</button>
+						<button type="submit" class={ btnPrimary + " w-full sm:w-auto" }>Save measurement · सेव करें</button>
 					</div>
 				</form>
 			}
