@@ -29,7 +29,7 @@ echo ok
 
 step "project list"
 $CURL -b "$jar" "$BASE/projects" >"$work/projects.html" || fail "GET /projects"
-id=$(grep -o 'href="/projects/[0-9a-f-]\{36\}"[^>]*><div[^>]*><h2[^>]*>Aravali Heights' "$work/projects.html" |
+id=$(grep -o 'href="/projects/[0-9a-f-]\{36\}" data-project="Aravali Heights"' "$work/projects.html" |
 	grep -o '[0-9a-f]\{8\}-[0-9a-f-]\{27\}' | head -1)
 [ -n "$id" ] || fail "Aravali Heights is not in the project list (run the seed)"
 echo "ok ($id)"

@@ -64,7 +64,7 @@ templ Projects(v *Viewer, items []ProjectItem) {
 			<ul class="rise rise-1 mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="project-list">
 				for _, p := range items {
 					<li>
-						<a href={ templ.SafeURL("/projects/" + p.ID) } class="card group block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-xl">
+						<a href={ templ.SafeURL("/projects/" + p.ID) } data-project={ p.Name } class="card group block overflow-hidden transition hover:-translate-y-0.5 hover:shadow-xl">
 							<div class="blueprint relative h-24 px-5 pt-4">
 								<div class="flex items-start justify-between gap-2">
 									<span class="grid size-10 place-items-center rounded-xl bg-white/10 text-brand-300 ring-1 ring-white/10">
