@@ -46,6 +46,10 @@ type Dashboard struct {
 	Overruns []HeadLine
 	Savings  []HeadLine
 	Charts   []Chart
+	// The two progress rings: work done (earned against the item budget)
+	// and budget spent (actual against the revised budget), 0–100.
+	WorkDonePct, SpentPct     float64
+	WorkDoneLabel, SpentLabel string
 }
 
 // PortfolioRow is one project on the portfolio page (chart 1).

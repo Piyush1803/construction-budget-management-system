@@ -1,57 +1,209 @@
 package views
 
-import "strconv"
+import (
+	"fmt"
+	"strconv"
+)
 
 templ chartScripts() {
 	<script src="/static/js/echarts.min.js" defer></script>
 	<script src="/static/js/charts.js" defer></script>
 }
 
-templ kpiTiles(kpis []KPI) {
-	<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+func kpiIcon(testID string) string {
+	switch testID {
+	case "kpi-rb":
+		return "wallet"
+	case "kpi-eac":
+		return "trend"
+	case "kpi-actual":
+		return "rupee"
+	case "kpi-progress":
+		return "building"
+	case "kpi-alerts":
+		return "bell"
+	case "kpi-projects":
+		return "folder"
+	}
+	return "dashboard"
+}
+
+// kpiTiles: dark is the glass style inside the dashboard hero; light is a
+// white card (portfolio).
+templ kpiTiles(kpis []KPI, dark bool) {
+	<div
+		if dark {
+			class="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>:last-child:nth-child(odd)]:col-span-2 sm:[&>:last-child:nth-child(odd)]:col-span-1 sm:[&>:nth-child(5):last-child]:col-span-2"
+		} else {
+			class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+		}
+	>
 		for _, k := range kpis {
-			<div class="rounded-lg border border-slate-200 bg-white p-4" data-testid={ k.TestID }>
-				<p class="text-xs uppercase tracking-wide text-slate-500">{ k.Label }</p>
-				<p class="mt-1 text-xl font-semibold" data-testid="kpi-value">{ k.Value }</p>
+			<div
+				data-testid={ k.TestID }
+				if dark {
+					class="glass p-4"
+				} else {
+					class="card p-4"
+				}
+			>
+				<div class="flex items-start justify-between gap-2">
+					<p
+						if dark {
+							class="text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+						} else {
+							class="text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+						}
+					>{ k.Label }</p>
+					<span
+						if dark {
+							class="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10 text-brand-300"
+						} else {
+							class="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600"
+						}
+					>
+						@Icon(kpiIcon(k.TestID), "size-[18px]")
+					</span>
+				</div>
+				<p
+					data-testid="kpi-value"
+					if dark {
+						class="mt-2 text-2xl font-bold tracking-tight text-white tabular-nums"
+					} else {
+						class="mt-2 text-2xl font-bold tracking-tight text-ink-900 tabular-nums"
+					}
+				>{ k.Value }</p>
 				if k.Note != "" {
 					<p
 						data-testid="kpi-note"
+						class={ "mt-1 flex items-start gap-1 text-[13px] leading-snug " + kpiNoteClass(k.Tone, dark) }
+					>
 						if k.Tone == "bad" {
-							class="mt-1 text-sm font-medium text-red-700"
+							@Icon("up", "mt-0.5 size-3.5 shrink-0")
 						} else if k.Tone == "good" {
-							class="mt-1 text-sm font-medium text-green-800"
-						} else {
-							class="mt-1 text-sm text-slate-600"
+							@Icon("down", "mt-0.5 size-3.5 shrink-0")
 						}
-					>{ k.Note }</p>
+						<span>{ k.Note }</span>
+					</p>
 				}
 			</div>
 		}
 	</div>
 }
 
+func kpiNoteClass(tone string, dark bool) string {
+	switch {
+	case tone == "bad" && dark:
+		return "font-medium text-red-300"
+	case tone == "bad":
+		return "font-medium text-red-700"
+	case tone == "good" && dark:
+		return "font-medium text-emerald-300"
+	case tone == "good":
+		return "font-medium text-emerald-700"
+	case dark:
+		return "text-slate-400"
+	}
+	return "text-slate-500"
+}
+
+// progressRings: work done (outer) against budget spent (inner). The arcs
+// use pathLength 100, so the dash offset is simply 100 − percent.
+templ progressRings(d Dashboard) {
+	<div class="glass flex flex-col items-center p-5 sm:flex-row lg:flex-col" data-testid="progress-rings">
+		<div class="relative size-44 shrink-0">
+			<svg viewBox="0 0 120 120" class="size-full" role="img" aria-label={ "Work done " + d.WorkDoneLabel + ", budget spent " + d.SpentLabel }>
+				<circle cx="60" cy="60" r="52" fill="none" stroke="rgb(255 255 255 / 0.08)" stroke-width="9"></circle>
+				<circle cx="60" cy="60" r="38" fill="none" stroke="rgb(255 255 255 / 0.08)" stroke-width="9"></circle>
+				<circle class="ring-arc" cx="60" cy="60" r="52" fill="none" stroke="#00a888" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset={ ringOffset(d.WorkDonePct) } transform="rotate(-90 60 60)"></circle>
+				<circle class="ring-arc" cx="60" cy="60" r="38" fill="none" stroke="#338ced" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset={ ringOffset(d.SpentPct) } transform="rotate(-90 60 60)"></circle>
+			</svg>
+			<div class="absolute inset-0 grid place-items-center text-center">
+				<div>
+					<p class="text-3xl font-bold tracking-tight text-white tabular-nums">{ d.WorkDoneLabel }</p>
+					<p class="text-[11px] font-medium uppercase tracking-wider text-slate-400">work done</p>
+				</div>
+			</div>
+		</div>
+		<div class="mt-4 w-full space-y-2 text-sm sm:mt-0 sm:ml-6 lg:mt-5 lg:ml-0">
+			<p class="flex items-center justify-between gap-3">
+				<span class="flex items-center gap-2 text-slate-300"><span class="size-2.5 rounded-full bg-[#00a888]"></span>Work done</span>
+				<span class="font-semibold text-white tabular-nums">{ d.WorkDoneLabel }</span>
+			</p>
+			<p class="flex items-center justify-between gap-3">
+				<span class="flex items-center gap-2 text-slate-300"><span class="size-2.5 rounded-full bg-[#338ced]"></span>Budget spent</span>
+				<span class="font-semibold text-white tabular-nums">{ d.SpentLabel }</span>
+			</p>
+			if d.WorkDonePct > 0 || d.SpentPct > 0 {
+				<p class="border-t border-white/10 pt-2 text-[13px] leading-snug text-slate-400">{ paceNote(d.WorkDonePct, d.SpentPct) }</p>
+			}
+		</div>
+	</div>
+}
+
+func ringOffset(pct float64) string { return strconv.FormatFloat(100-pct, 'f', 1, 64) }
+
+// paceNote compares the two rings in words.
+func paceNote(done, spent float64) string {
+	gap := spent - done
+	switch {
+	case gap >= 0.5:
+		return fmt.Sprintf("Spending is %.1f points ahead of the work done.", gap)
+	case gap <= -0.5:
+		return fmt.Sprintf("Work done is %.1f points ahead of spending.", -gap)
+	}
+	return "Spending is in step with the work done."
+}
+
+// chartIcon picks the small icon on each chart card.
+func chartIcon(id string) string {
+	switch id {
+	case "by-head":
+		return "layers"
+	case "waterfall":
+		return "dashboard"
+	case "s-curve":
+		return "trend"
+	case "cash":
+		return "rupee"
+	case "top-items":
+		return "warning"
+	case "labour-weeks", "labour-heat":
+		return "hardhat"
+	}
+	return "dashboard"
+}
+
 // chartCard draws a chart from its server-built option, with the same data
 // as a table under it.
 templ chartCard(c Chart) {
-	<figure class="rounded-lg border border-slate-200 bg-white p-4 break-inside-avoid" data-testid={ "chart-" + c.ID }>
-		<figcaption>
-			<h3 class="font-semibold">{ c.Title }</h3>
-			if c.Note != "" {
-				<p class="mt-1 text-sm text-slate-600">{ c.Note }</p>
-			}
+	<figure class="card break-inside-avoid p-5" data-testid={ "chart-" + c.ID }>
+		<figcaption class="flex items-start gap-3">
+			<span class="grid size-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600">
+				@Icon(chartIcon(c.ID), "size-5")
+			</span>
+			<span class="min-w-0">
+				<h3 class="font-semibold tracking-tight text-ink-900">{ c.Title }</h3>
+				if c.Note != "" {
+					<p class="mt-0.5 text-[13px] leading-snug text-slate-500">{ c.Note }</p>
+				}
+			</span>
 		</figcaption>
 		if c.Empty != "" {
-			<p class="mt-4 rounded-md bg-slate-50 px-3 py-6 text-center text-sm text-slate-600" data-testid="chart-empty">{ c.Empty }</p>
+			<p class="mt-4 rounded-xl bg-slate-50 px-3 py-8 text-center text-sm text-slate-500" data-testid="chart-empty">{ c.Empty }</p>
 		} else {
 			<div
-				class="mt-3 w-full"
+				class="mt-4 w-full"
 				style={ "height:" + strconv.Itoa(c.Height) + "px" }
 				data-chart={ c.Option }
 				role="img"
 				aria-label={ c.Title + ". The same figures are in the table below." }
 			></div>
-			<details class="mt-2 text-sm chart-table">
-				<summary class="cursor-pointer text-slate-600">Show as a table</summary>
+			<details class="chart-table mt-3 border-t border-slate-100 pt-2 text-sm">
+				<summary class="inline-flex cursor-pointer items-center gap-1.5 text-slate-500 hover:text-slate-900">
+					@Icon("table", "size-4")
+					Show as a table
+				</summary>
 				@dataTable(c.Table)
 			</details>
 		}
@@ -93,15 +245,26 @@ templ dataTable(t ChartTable) {
 	</div>
 }
 
+func levelRail(l string) string {
+	switch l {
+	case "critical":
+		return "bg-red-600"
+	case "high":
+		return "bg-orange-500"
+	}
+	return "bg-amber-400"
+}
+
 templ attentionList(items []AttentionItem) {
-	<ul class="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+	<ul class="card divide-y divide-slate-100 overflow-hidden">
 		for _, a := range items {
-			<li class="p-3" data-testid="attention">
-				<div class="flex items-start gap-2">
-					<span class={ "mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium " + levelClass(a.Level) }>{ levelName(a.Level) }</span>
-					<div>
-						<a href={ templ.SafeURL(a.Link) } class="font-medium underline decoration-slate-300 hover:decoration-slate-900">{ a.Title }</a>
-						<p class="mt-1 text-sm text-slate-600">{ a.Why }</p>
+			<li class="relative py-4 pr-4 pl-6" data-testid="attention">
+				<span class={ "absolute inset-y-3 left-0 w-1 rounded-r-full " + levelRail(a.Level) }></span>
+				<div class="flex items-start gap-3">
+					<span class={ "mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold " + levelClass(a.Level) }>{ levelName(a.Level) }</span>
+					<div class="min-w-0">
+						<a href={ templ.SafeURL(a.Link) } class="font-medium text-ink-900 hover:underline">{ a.Title }</a>
+						<p class="mt-1 text-[13px] leading-relaxed text-slate-500">{ a.Why }</p>
 					</div>
 				</div>
 			</li>
@@ -119,20 +282,33 @@ func levelName(l string) string {
 	return "Warning"
 }
 
-templ headLines(title string, lines []HeadLine, testid string) {
-	<div class="rounded-lg border border-slate-200 bg-white p-4" data-testid={ testid }>
-		<h3 class="font-semibold">{ title }</h3>
-		<ul class="mt-2 space-y-1 text-sm">
+templ headLines(title string, lines []HeadLine, testid string, over bool) {
+	<div class="card p-5" data-testid={ testid }>
+		<h3 class="flex items-center gap-2 font-semibold tracking-tight text-ink-900">
+			if over {
+				<span class="grid size-7 place-items-center rounded-lg bg-red-50 text-red-600">
+					@Icon("up", "size-4")
+				</span>
+			} else {
+				<span class="grid size-7 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
+					@Icon("down", "size-4")
+				</span>
+			}
+			{ title }
+		</h3>
+		<ul class="mt-3 space-y-1">
 			for _, h := range lines {
-				<li class="flex justify-between gap-3" data-testid="head-line" data-code={ h.Code }>
-					<a href={ templ.SafeURL(h.Link) } class="underline decoration-slate-300 hover:decoration-slate-900">{ h.Name }</a>
-					<span
-						if h.Over {
-							class="whitespace-nowrap font-medium text-red-700"
-						} else {
-							class="whitespace-nowrap font-medium text-green-800"
-						}
-					>{ h.VAC } ({ h.Pct })</span>
+				<li data-testid="head-line" data-code={ h.Code }>
+					<a href={ templ.SafeURL(h.Link) } class="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
+						<span class="truncate text-slate-700">{ h.Name }</span>
+						<span
+							if h.Over {
+								class="shrink-0 whitespace-nowrap rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 tabular-nums"
+							} else {
+								class="shrink-0 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 tabular-nums"
+							}
+						>{ h.VAC } ({ h.Pct })</span>
+					</a>
 				</li>
 			}
 		</ul>
@@ -140,53 +316,72 @@ templ headLines(title string, lines []HeadLine, testid string) {
 }
 
 templ DashboardPage(v *Viewer, d Dashboard) {
-	@Layout("Dashboard · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/dashboard")
-		<section class="mt-6" data-testid="dashboard">
-			<div class="flex flex-wrap items-end justify-between gap-3">
-				<div>
-					<h2 class="text-lg font-semibold">Dashboard</h2>
-					<p class="text-sm text-slate-600">As of { d.AsOf }. Amounts { d.Basis }.</p>
+	@ProjectLayout("Dashboard · "+d.Project.Name, v, d.Project, "/dashboard") {
+		<section class="mt-6 space-y-6" data-testid="dashboard">
+			<div class="blueprint rise relative overflow-hidden rounded-3xl p-5 text-white shadow-xl shadow-ink-900/20 sm:p-7">
+				<div class="flex flex-wrap items-start justify-between gap-4">
+					<div>
+						<p class="text-xs font-semibold uppercase tracking-wider text-brand-300">Project health</p>
+						<h2 class="mt-1 text-2xl font-bold tracking-tight">Dashboard</h2>
+						<p class="mt-1 text-sm text-slate-400">As of { d.AsOf }. Amounts { d.Basis }.</p>
+					</div>
+					<div class="flex flex-wrap gap-2 text-sm">
+						<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/report.pdf") } class="inline-flex items-center gap-2 rounded-xl bg-brand-400 px-3.5 py-2.5 font-semibold text-ink-900 shadow-lg shadow-brand-500/20 transition hover:bg-brand-300" data-testid="pdf-link">
+							@Icon("download", "size-4")
+							Monthly report (PDF)
+						</a>
+						<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/report.xlsx") } class="glass inline-flex items-center gap-2 px-3.5 py-2.5 font-medium text-white transition hover:bg-white/10" data-testid="xlsx-link">
+							@Icon("table", "size-4")
+							All tables (Excel)
+						</a>
+					</div>
 				</div>
-				<div class="flex flex-wrap gap-2 text-sm">
-					<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/report.pdf") } class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white hover:bg-slate-700" data-testid="pdf-link">Monthly report (PDF)</a>
-					<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/report.xlsx") } class="rounded-md border border-slate-300 bg-white px-3 py-2 hover:bg-slate-100" data-testid="xlsx-link">All tables (Excel)</a>
+				if !d.Frozen {
+					<p class="mt-4 flex items-start gap-2 rounded-xl bg-amber-400/10 px-3.5 py-2.5 text-sm text-amber-200 ring-1 ring-amber-300/20" data-testid="not-frozen">
+						@Icon("warning", "mt-0.5 size-4 shrink-0")
+						The original budget is not approved yet, so budgets show as zero.
+					</p>
+				}
+				<div class="mt-6 grid gap-4 lg:grid-cols-[17rem_1fr]">
+					@progressRings(d)
+					@kpiTiles(d.KPIs, true)
 				</div>
 			</div>
-			if !d.Frozen {
-				<p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="not-frozen">
-					The original budget is not approved yet, so budgets show as zero.
-				</p>
-			}
-			<div class="mt-4">
-				@kpiTiles(d.KPIs)
-			</div>
-			<div class="mt-4 grid gap-4 lg:grid-cols-3">
+			<div class="rise rise-1 grid gap-6 lg:grid-cols-3">
 				<div class="lg:col-span-2">
-					<h3 class="mb-2 font-semibold">Needs attention</h3>
+					<div class="mb-3 flex items-center justify-between">
+						<h3 class="flex items-center gap-2 font-semibold tracking-tight text-ink-900">
+							@Icon("bell", "size-5 text-slate-400")
+							Needs attention
+						</h3>
+						<p class="text-sm text-slate-500">
+							<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/alerts") } class="font-medium text-ink-900 hover:underline">All alerts</a>
+							if d.Seen > 0 {
+								· { strconv.Itoa(d.Seen) } already seen
+							}
+						</p>
+					</div>
 					if len(d.Open) == 0 {
-						<p class="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600" data-testid="no-open-alerts">No open alerts.</p>
+						<p class="card flex items-center gap-3 p-5 text-sm text-slate-600" data-testid="no-open-alerts">
+							<span class="grid size-9 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+								@Icon("check", "size-5")
+							</span>
+							No open alerts.
+						</p>
 					} else {
 						@attentionList(d.Open)
 					}
-					<p class="mt-2 text-sm text-slate-600">
-						<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/alerts") } class="underline">All alerts</a>
-						if d.Seen > 0 {
-							· { strconv.Itoa(d.Seen) } already seen
-						}
-					</p>
 				</div>
-				<div class="space-y-4">
+				<div class="space-y-4 lg:pt-9">
 					if len(d.Overruns) > 0 {
-						@headLines("Forecast over budget", d.Overruns, "overruns")
+						@headLines("Forecast over budget", d.Overruns, "overruns", true)
 					}
 					if len(d.Savings) > 0 {
-						@headLines("Forecast under budget", d.Savings, "savings")
+						@headLines("Forecast under budget", d.Savings, "savings", false)
 					}
 				</div>
 			</div>
-			<div class="mt-6 grid gap-4 lg:grid-cols-2">
+			<div class="rise rise-2 grid items-start gap-6 lg:grid-cols-2">
 				for _, c := range d.Charts {
 					@chartCard(c)
 				}
@@ -197,49 +392,58 @@ templ DashboardPage(v *Viewer, d Dashboard) {
 }
 
 templ PortfolioPage(v *Viewer, p Portfolio) {
-	@Layout("Portfolio", v) {
-		<a href="/projects" class="text-sm text-slate-500 hover:underline">← Projects</a>
-		<h1 class="mt-2 text-2xl font-semibold">Portfolio</h1>
-		<p class="mt-1 text-sm text-slate-600">Every project you manage, with its forecast and open alerts.</p>
-		<div class="mt-4">
-			@kpiTiles(p.KPIs)
+	@shell("Portfolio", v, nil, "portfolio") {
+		<div class="rise">
+			<p class="text-xs font-semibold uppercase tracking-wider text-amber-600">All your sites</p>
+			<h1 class="mt-1 text-[28px] font-bold tracking-tight text-ink-900">Portfolio</h1>
+			<p class="mt-1 text-sm text-slate-500">Every project you manage, with its forecast and open alerts.</p>
 		</div>
-		<div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+		<div class="rise rise-1 mt-6">
+			@kpiTiles(p.KPIs, false)
+		</div>
+		<div class="card rise rise-2 mt-6 overflow-x-auto">
 			<table class="min-w-full text-sm" data-testid="portfolio-table">
-				<thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+				<thead class="border-b border-slate-100 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
 					<tr>
-						<th class="px-3 py-2">Project</th>
-						<th class="px-3 py-2 text-right">Revised budget</th>
-						<th class="px-3 py-2 text-right">Forecast</th>
-						<th class="px-3 py-2 text-right">Variance</th>
-						<th class="px-3 py-2 text-right">Work done</th>
-						<th class="px-3 py-2 text-right">Open alerts</th>
+						<th class="px-4 py-3">Project</th>
+						<th class="px-4 py-3 text-right">Revised budget</th>
+						<th class="px-4 py-3 text-right">Forecast</th>
+						<th class="px-4 py-3 text-right">Variance</th>
+						<th class="px-4 py-3 text-right">Work done</th>
+						<th class="px-4 py-3 text-right">Open alerts</th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-slate-100">
 					for _, r := range p.Rows {
-						<tr data-testid="portfolio-row" data-code={ r.Code }>
-							<td class="px-3 py-2">
-								<a href={ templ.SafeURL("/projects/" + r.ID + "/dashboard") } class="font-medium underline decoration-slate-300 hover:decoration-slate-900">{ r.Name }</a>
-								<span class="block text-xs text-slate-500">{ r.Code } · { r.Location }</span>
+						<tr data-testid="portfolio-row" data-code={ r.Code } class="hover:bg-slate-50/60">
+							<td class="px-4 py-3">
+								<a href={ templ.SafeURL("/projects/" + r.ID + "/dashboard") } class="flex items-center gap-3">
+									<span class="grid size-9 shrink-0 place-items-center rounded-xl bg-ink-900 text-brand-300">
+										@Icon("building", "size-[18px]")
+									</span>
+									<span>
+										<span class="block font-semibold text-ink-900 hover:underline">{ r.Name }</span>
+										<span class="block text-xs text-slate-500">{ r.Code } · { r.Location }</span>
+									</span>
+								</a>
 							</td>
 							if r.HasBudget {
-								<td class="px-3 py-2 text-right tabular-nums" data-testid="rb">{ r.RB }</td>
-								<td class="px-3 py-2 text-right tabular-nums" data-testid="eac">{ r.EAC }</td>
+								<td class="px-4 py-3 text-right tabular-nums" data-testid="rb">{ r.RB }</td>
+								<td class="px-4 py-3 text-right tabular-nums" data-testid="eac">{ r.EAC }</td>
 								<td
 									data-testid="vac"
 									if r.Over {
-										class="px-3 py-2 text-right tabular-nums font-medium text-red-700"
+										class="px-4 py-3 text-right font-semibold text-red-700 tabular-nums"
 									} else {
-										class="px-3 py-2 text-right tabular-nums"
+										class="px-4 py-3 text-right tabular-nums"
 									}
 								>{ r.VAC }</td>
-								<td class="px-3 py-2 text-right tabular-nums" data-testid="progress">{ r.Progress }</td>
+								<td class="px-4 py-3 text-right tabular-nums" data-testid="progress">{ r.Progress }</td>
 							} else {
-								<td colspan="4" class="px-3 py-2 text-right text-slate-500">No approved budget yet</td>
+								<td colspan="4" class="px-4 py-3 text-right text-slate-500">No approved budget yet</td>
 							}
-							<td class="px-3 py-2 text-right" data-testid="open-alerts">
-								{ r.OpenAlerts }
+							<td class="px-4 py-3 text-right" data-testid="open-alerts">
+								<span class="font-semibold">{ r.OpenAlerts }</span>
 								<span class="block text-xs text-slate-500">{ r.OpenAlertsNote }</span>
 							</td>
 						</tr>

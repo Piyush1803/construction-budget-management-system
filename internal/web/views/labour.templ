@@ -1,9 +1,7 @@
 package views
 
 templ LabourPage(v *Viewer, d Labour) {
-	@Layout("Labour · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/labour")
+	@ProjectLayout("Labour · "+d.Project.Name, v, d.Project, "/labour") {
 		<section id="labour" class="mt-6" data-testid="labour">
 			<div class="flex flex-wrap items-baseline justify-between gap-3">
 				<h2 class="text-lg font-semibold">Labour: planned vs actual</h2>
@@ -116,9 +114,7 @@ templ planBanner(p ProjectItem, s PlanStatus) {
 }
 
 templ LabourSetupPage(v *Viewer, d LabourSetup) {
-	@Layout("Labour setup · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/labour")
+	@ProjectLayout("Labour setup · "+d.Project.Name, v, d.Project, "/labour") {
 		@LabourSetupSection(d)
 	}
 }

@@ -1,9 +1,7 @@
 package views
 
 templ CommitmentsPage(v *Viewer, d Commitments) {
-	@Layout("Commitments · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/commitments")
+	@ProjectLayout("Commitments · "+d.Project.Name, v, d.Project, "/commitments") {
 		@CommitmentsSection(d)
 	}
 }

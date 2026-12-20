@@ -1,9 +1,7 @@
 package views
 
 templ AreasPage(v *Viewer, d Areas) {
-	@Layout("Areas · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/areas")
+	@ProjectLayout("Areas · "+d.Project.Name, v, d.Project, "/areas") {
 		@AreasSection(d)
 	}
 }

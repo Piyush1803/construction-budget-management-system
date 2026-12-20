@@ -119,11 +119,11 @@ func hxGet(url, target string) templ.Attributes {
 }
 
 const (
-	inputClass = "mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-base"
-	btnPrimary = "min-h-11 rounded-md bg-slate-900 px-4 py-2 text-white hover:bg-slate-700"
-	btnSecond  = "min-h-11 rounded-md border border-slate-300 bg-white px-3 py-2 hover:bg-slate-100"
-	btnSmall   = "min-h-11 min-w-11 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm hover:bg-slate-100"
-	btnDanger  = "min-h-11 min-w-11 rounded-md border border-red-300 bg-white px-2 py-1 text-sm text-red-700 hover:bg-red-50"
+	inputClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base shadow-sm transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none"
+	btnPrimary = "min-h-11 rounded-lg bg-ink-900 px-4 py-2 font-medium text-white shadow-sm shadow-ink-900/20 transition hover:bg-ink-700"
+	btnSecond  = "min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 shadow-sm transition hover:bg-slate-50"
+	btnSmall   = "min-h-11 min-w-11 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm hover:bg-slate-100"
+	btnDanger  = "min-h-11 min-w-11 rounded-lg border border-red-300 bg-white px-2 py-1 text-sm text-red-700 hover:bg-red-50"
 )
 
 func indent(depth int) string {

@@ -1,9 +1,7 @@
 package views
 
 templ VendorsPage(v *Viewer, d Vendors) {
-	@Layout("Vendors · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/vendors")
+	@ProjectLayout("Vendors · "+d.Project.Name, v, d.Project, "/vendors") {
 		@VendorsSection(d)
 	}
 }

@@ -69,6 +69,8 @@ func (d *dashboardData) view(role auth.Role) views.Dashboard {
 		{Label: "Work done", Value: domain.Percent(t.Earned, t.ItemBudget), Note: domain.Percent(t.Actual, t.RB) + " of the budget spent", TestID: "kpi-progress"},
 		{Label: "Open alerts", Value: fmt.Sprint(len(d.openAlerts)), Note: alertSummary(d.openAlerts), Tone: alertTone, TestID: "kpi-alerts"},
 	}
+	v.WorkDonePct, v.WorkDoneLabel = domain.GaugePercent(t.Earned, t.ItemBudget), domain.Percent(t.Earned, t.ItemBudget)
+	v.SpentPct, v.SpentLabel = domain.GaugePercent(t.Actual, t.RB), domain.Percent(t.Actual, t.RB)
 	for _, a := range d.openAlerts {
 		v.Open = append(v.Open, views.AttentionItem{Level: a.Level, Title: a.Title, Why: a.Why, Link: a.Link})
 	}

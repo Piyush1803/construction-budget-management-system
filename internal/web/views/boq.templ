@@ -1,9 +1,7 @@
 package views
 
 templ BOQPage(v *Viewer, d BOQ) {
-	@Layout("BOQ · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/boq")
+	@ProjectLayout("BOQ · "+d.Project.Name, v, d.Project, "/boq") {
 		@BOQSection(d)
 	}
 }

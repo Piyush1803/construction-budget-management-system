@@ -25,9 +25,9 @@ func (d Alerts) url(suffix string) string {
 func levelClass(level string) string {
 	switch level {
 	case "critical":
-		return "bg-red-700 text-white"
+		return "bg-red-600 text-white ring-1 ring-red-700/20"
 	case "high":
-		return "bg-orange-100 text-orange-900"
+		return "bg-orange-100 text-orange-900 ring-1 ring-orange-600/20"
 	}
-	return "bg-amber-50 text-amber-900"
+	return "bg-amber-50 text-amber-900 ring-1 ring-amber-600/20"
 }

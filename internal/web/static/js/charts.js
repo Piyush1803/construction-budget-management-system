@@ -33,12 +33,23 @@
     return o;
   }
 
+  // Animate in a browser only: the PDF renderer loads the page from a file
+  // and must capture the finished charts, and some readers ask for less motion.
+  var animate = /^https?:$/.test(location.protocol) &&
+    !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
   function draw() {
     var charts = [];
     document.querySelectorAll("[data-chart]").forEach(function (el) {
       try {
         var c = echarts.init(el, null, { renderer: "svg" });
-        c.setOption(resolve(JSON.parse(el.getAttribute("data-chart"))));
+        var o = resolve(JSON.parse(el.getAttribute("data-chart")));
+        if (animate) {
+          o.animation = true;
+          o.animationDuration = 900;
+          o.animationEasing = "cubicOut";
+        }
+        c.setOption(o);
         charts.push(c);
       } catch (e) {
         el.textContent = "This chart could not be drawn; see the table below.";

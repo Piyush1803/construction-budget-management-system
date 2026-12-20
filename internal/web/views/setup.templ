@@ -10,9 +10,7 @@ templ ProjectFormPage(v *Viewer, p *ProjectItem, f ProjectForm) {
 			@projectForm("/projects/new", f, "Create project", false)
 		}
 	} else {
-		@Layout("Settings · "+p.Name, v) {
-			@projectHeader(*p)
-			@projectNav(*p, "/settings")
+		@ProjectLayout("Settings · "+p.Name, v, *p, "/settings") {
 			<h2 class="mt-6 text-lg font-semibold">Project settings</h2>
 			@projectForm("/projects/"+p.ID+"/settings", f, "Save settings", true)
 		}
@@ -53,9 +51,7 @@ templ projectForm(action string, f ProjectForm, submit string, withStatus bool) 
 }
 
 templ AuditPage(v *Viewer, p ProjectItem, rows []AuditRow) {
-	@Layout("Audit log · "+p.Name, v) {
-		@projectHeader(p)
-		@projectNav(p, "/audit")
+	@ProjectLayout("Audit log · "+p.Name, v, p, "/audit") {
 		<h2 class="mt-6 text-lg font-semibold">Audit log</h2>
 		<p class="text-sm text-slate-600">Every change to the project setup, cost heads, areas and BOQ. Latest first.</p>
 		if len(rows) == 0 {

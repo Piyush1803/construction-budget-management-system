@@ -3,9 +3,7 @@ package views
 import "fmt"
 
 templ ImportUploadPage(v *Viewer, d ImportUpload) {
-	@Layout("Import BOQ · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/boq")
+	@ProjectLayout("Import BOQ · "+d.Project.Name, v, d.Project, "/boq") {
 		<section class="mt-6 max-w-2xl" data-testid="import-upload">
 			<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/boq") } class="text-sm text-slate-500 hover:underline">← BOQ</a>
 			<h2 class="mt-2 text-lg font-semibold">Import BOQ from Excel</h2>
@@ -73,9 +71,7 @@ func importStatusLabel(s string) string {
 }
 
 templ ImportPreviewPage(v *Viewer, d ImportPreview) {
-	@Layout("Import preview · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/boq")
+	@ProjectLayout("Import preview · "+d.Project.Name, v, d.Project, "/boq") {
 		@ImportPreviewSection(d)
 	}
 }
@@ -139,13 +135,13 @@ templ ImportPreviewSection(d ImportPreview) {
 				</p>
 			} else {
 				<div class="mt-4 grid gap-3 sm:grid-cols-4" data-testid="import-stats">
-					@stat("Rows to import", fmt.Sprint(d.Good))
-					@stat("Rows with problems", fmt.Sprint(d.Bad))
-					@stat("Import total (qty × rate)", d.Total)
+					@stat("Rows to import", fmt.Sprint(d.Good), "check")
+					@stat("Rows with problems", fmt.Sprint(d.Bad), "warning")
+					@stat("Import total (qty × rate)", d.Total, "rupee")
 					if d.HasAmount {
-						@stat("Same rows in the file", d.FileTotal)
+						@stat("Same rows in the file", d.FileTotal, "file")
 					} else {
-						@stat("Skipped lines", fmt.Sprint(d.Skip))
+						@stat("Skipped lines", fmt.Sprint(d.Skip), "list")
 					}
 				</div>
 				if d.HasAmount {

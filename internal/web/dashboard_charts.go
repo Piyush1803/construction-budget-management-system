@@ -33,11 +33,23 @@ type opt = map[string]any
 func baseOption() opt {
 	return opt{
 		"animation": false,
-		"textStyle": opt{"fontFamily": `system-ui, -apple-system, "Segoe UI", sans-serif`, "color": inkSoft},
-		"grid":      opt{"left": 8, "right": 28, "top": 40, "bottom": 8, "containLabel": true},
-		"legend":    opt{"top": 0, "left": 0, "icon": "roundRect", "itemWidth": 12, "itemHeight": 12, "textStyle": opt{"color": inkSoft}},
-		"tooltip":   opt{"trigger": "axis", "valueFormatter": "@inr"},
+		"textStyle": opt{"fontFamily": `Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`, "color": inkSoft},
+		"grid":      opt{"left": 20, "right": 28, "top": 44, "bottom": 8, "containLabel": true},
+		"legend":    opt{"top": 0, "left": 0, "icon": "roundRect", "itemWidth": 12, "itemHeight": 12, "itemGap": 14, "textStyle": opt{"color": inkSoft}},
+		"tooltip":   tooltip("axis"),
 	}
+}
+
+// tooltip is the hover card: white, rounded, on a soft shadow.
+func tooltip(trigger string) opt {
+	t := opt{"trigger": trigger, "valueFormatter": "@inr",
+		"backgroundColor": "#ffffff", "borderColor": "#e2e8f0", "borderWidth": 1, "padding": []int{10, 14},
+		"textStyle":    opt{"color": "#191919", "fontSize": 12},
+		"extraCssText": "border-radius:12px;box-shadow:0 12px 32px -12px rgba(15,23,42,.28);"}
+	if trigger == "axis" {
+		t["axisPointer"] = opt{"type": "line", "lineStyle": opt{"color": axisLine, "type": "dashed"}}
+	}
+	return t
 }
 
 func valueAxis(formatter string) opt {
@@ -180,7 +192,7 @@ func (d *dashboardData) chartWaterfall() views.Chart {
 	}
 	c.Table.Head = []string{"Step", "Change", "Running total"}
 	o := baseOption()
-	o["tooltip"] = opt{"trigger": "item", "valueFormatter": "@inr"}
+	o["tooltip"] = tooltip("item")
 	o["legend"] = opt{"show": false}
 	o["xAxis"] = categoryAxis(labels)
 	o["xAxis"].(opt)["axisLabel"] = opt{"color": inkSoft, "interval": 0, "rotate": 30}
@@ -258,7 +270,10 @@ func (d *dashboardData) chartSCurve() views.Chart {
 	o := baseOption()
 	o["xAxis"] = categoryAxis(labels)
 	o["yAxis"] = valueAxis("@inr")
-	o["series"] = []opt{line("Planned", series[0], pl, false), line("Earned", series[1], ea, false),
+	planned := line("Planned", series[0], pl, false)
+	planned["areaStyle"] = opt{"color": opt{"type": "linear", "x": 0, "y": 0, "x2": 0, "y2": 1,
+		"colorStops": []opt{{"offset": 0, "color": "rgba(37,125,224,0.14)"}, {"offset": 1, "color": "rgba(37,125,224,0)"}}}}
+	o["series"] = []opt{planned, line("Earned", series[1], ea, false),
 		line("Actual", series[2], ac, false), line("Forecast", series[3], fc, true)}
 	c.Option, c.Height = toJSON(o), 320
 	return c
@@ -348,7 +363,9 @@ func (d *dashboardData) chartLabourWeeks() views.Chart {
 	}
 	c.Table.Head = []string{"Week of", "Man-days worked", "Plan for work measured"}
 	o := baseOption()
-	o["tooltip"] = opt{"trigger": "axis"}
+	o["tooltip"] = tooltip("axis")
+	delete(o["tooltip"].(opt), "valueFormatter")
+	o["grid"].(opt)["top"] = 72 // the trade legend takes two lines
 	o["xAxis"] = categoryAxis(labels)
 	o["yAxis"] = valueAxis("{value}")
 	var ss []opt
@@ -364,7 +381,7 @@ func (d *dashboardData) chartLabourWeeks() views.Chart {
 	}
 	ss = append(ss, line("Plan for work measured", "#191919", plan, true))
 	o["series"] = ss
-	c.Option, c.Height = toJSON(o), 340
+	c.Option, c.Height = toJSON(o), 370
 	if len(d.labourWeeks) == 0 {
 		c.Empty = "No attendance recorded yet."
 	}
@@ -408,7 +425,8 @@ func (d *dashboardData) chartHeatmap() views.Chart {
 	}
 	o := baseOption()
 	o["legend"] = opt{"show": false}
-	o["tooltip"] = opt{"trigger": "item", "valueFormatter": "@pct"}
+	o["tooltip"] = tooltip("item")
+	o["tooltip"].(opt)["valueFormatter"] = "@pct"
 	o["grid"] = opt{"left": 8, "right": 16, "top": 8, "bottom": 56, "containLabel": true}
 	o["xAxis"] = categoryAxis(d.heatActs)
 	o["xAxis"].(opt)["axisLabel"] = opt{"color": inkSoft, "interval": 0, "fontSize": 11}

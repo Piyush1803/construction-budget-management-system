@@ -1,9 +1,7 @@
 package views
 
 templ CostsPage(v *Viewer, d CostEntries) {
-	@Layout("Bills & costs · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/costs")
+	@ProjectLayout("Bills & costs · "+d.Project.Name, v, d.Project, "/costs") {
 		@CostsSection(d)
 	}
 }

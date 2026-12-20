@@ -1,5 +1,7 @@
 package views
 
+import "strings"
+
 // Viewer is the logged-in user as the views see it. nil means anonymous.
 type Viewer struct {
 	Name    string
@@ -7,49 +9,267 @@ type Viewer struct {
 	IsAdmin bool
 }
 
-// Layout is the shared page shell: mobile-first, light, no JS bundle beyond htmx.
+// initials is up to two capital letters for the avatar.
+func initials(name string) string {
+	var out []rune
+	for _, f := range strings.Fields(name) {
+		if strings.HasPrefix(f, "(") {
+			break
+		}
+		r := []rune(f)
+		out = append(out, []rune(strings.ToUpper(string(r[0])))...)
+		if len(out) == 2 {
+			break
+		}
+	}
+	if len(out) == 0 {
+		return "?"
+	}
+	return string(out)
+}
+
+templ pageHead(title string) {
+	<head>
+		<meta charset="utf-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1"/>
+		<meta name="theme-color" content="#0b1324"/>
+		<title>{ title } · CBMS</title>
+		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23f59e0b'/%3E%3Cpath d='M9 28h5V19H9zm7 0h5V13h-5zm7 0h5V8h-5z' fill='%230b1324'/%3E%3C/svg%3E"/>
+		<link rel="stylesheet" href="/static/css/app.css"/>
+		<script src="/static/js/htmx.min.js" defer></script>
+		<script src="/static/js/app.js" defer></script>
+	</head>
+}
+
+// logoMark is the CBMS mark: three rising bars that read as both a budget
+// chart and a skyline.
+// id must be unique on the page: a gradient defined inside a hidden copy
+// (the sidebar on a phone) does not paint.
+templ logoMark(class, id string) {
+	<svg viewBox="0 0 36 36" class={ class } aria-hidden="true">
+		<defs>
+			<linearGradient id={ id } x1="0" y1="0" x2="1" y2="1">
+				<stop offset="0" stop-color="#fcd34d"></stop>
+				<stop offset="1" stop-color="#f59e0b"></stop>
+			</linearGradient>
+		</defs>
+		<rect width="36" height="36" rx="9" fill={ "url(#" + id + ")" }></rect>
+		<path d="M9 28h5V19H9zm7 0h5V13h-5zm7 0h5V8h-5z" fill="#0b1324"></path>
+	</svg>
+}
+
+templ wordmark(dark bool) {
+	<span class="flex items-center gap-2.5">
+		if dark {
+			@logoMark("size-9 shrink-0 drop-shadow", "cbms-mark-dark")
+		} else {
+			@logoMark("size-9 shrink-0 drop-shadow", "cbms-mark-light")
+		}
+		<span class="leading-tight">
+			<span
+				if dark {
+					class="block text-[15px] font-bold tracking-tight text-white"
+				} else {
+					class="block text-[15px] font-bold tracking-tight text-ink-900"
+				}
+			>CBMS</span>
+			<span
+				if dark {
+					class="block text-[11px] font-medium text-slate-400"
+				} else {
+					class="block text-[11px] font-medium text-slate-500"
+				}
+			>Construction Budget Management</span>
+		</span>
+	</span>
+}
+
+// Layout is the shared page shell for pages outside a project.
 templ Layout(title string, v *Viewer) {
+	@shell(title, v, nil, "") {
+		{ children... }
+	}
+}
+
+// ProjectLayout is the shell for a project page: the project's sidebar on a
+// computer, its header and its tabs on a phone.
+templ ProjectLayout(title string, v *Viewer, p ProjectItem, active string) {
+	@shell(title, v, &p, active) {
+		{ children... }
+	}
+}
+
+templ shell(title string, v *Viewer, p *ProjectItem, active string) {
 	<!DOCTYPE html>
 	<html lang="en">
-		<head>
-			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<title>{ title } · CBMS</title>
-			<link rel="stylesheet" href="/static/css/app.css"/>
-			<script src="/static/js/htmx.min.js" defer></script>
-			<script src="/static/js/app.js" defer></script>
-		</head>
-		<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-			<header class="border-b border-slate-200 bg-white">
-				<div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
-					<a href="/" class="font-semibold tracking-tight">
-						<span class="sm:hidden">CBMS</span>
-						<span class="hidden sm:inline">Construction Budget Management System</span>
-					</a>
-					if v != nil {
-						<div class="flex items-center gap-3 text-sm">
-							<span class="hidden text-slate-600 sm:inline" data-testid="viewer-name">{ v.Name }</span>
-							<form method="post" action="/logout">
-								<button type="submit" class="rounded-md border border-slate-300 px-3 py-2 hover:bg-slate-100">Log out</button>
-							</form>
-						</div>
+		@pageHead(title)
+		<body class="min-h-screen bg-[#f4f6fa] text-slate-900 antialiased">
+			if v != nil {
+				@sidebar(v, p, active)
+			}
+			<div class="app-main">
+				@topbar(v)
+				<main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+					if p != nil {
+						@projectHeader(*p)
+						@projectNav(*p, active)
 					}
-				</div>
-			</header>
-			<main class="mx-auto max-w-5xl px-4 py-6">
-				{ children... }
-			</main>
+					{ children... }
+				</main>
+			</div>
 		</body>
 	</html>
 }
 
+// topbar: the header on a phone (and, without a sidebar, on every screen).
+templ topbar(v *Viewer) {
+	<header
+		if v != nil {
+			class="sticky top-0 z-20 border-b border-slate-200/70 bg-white/85 backdrop-blur lg:hidden"
+		} else {
+			class="sticky top-0 z-20 border-b border-slate-200/70 bg-white/85 backdrop-blur"
+		}
+	>
+		<div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+			<a href="/" aria-label="CBMS home">
+				@wordmark(false)
+			</a>
+			if v != nil {
+				<div class="flex items-center gap-2">
+					<span class="grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-xs font-bold text-ink-900" title={ v.Name }>{ initials(v.Name) }</span>
+					<form method="post" action="/logout">
+						<button type="submit" class="grid size-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label="Log out">
+							@Icon("logout", "size-5")
+						</button>
+					</form>
+				</div>
+			}
+		</div>
+	</header>
+}
+
+// sidebar is the desktop navigation: hidden below lg, where the topbar and
+// the project tabs take over.
+templ sidebar(v *Viewer, p *ProjectItem, active string) {
+	<aside class="app-sidebar blueprint fixed inset-y-0 left-0 z-30 hidden w-68 flex-col border-r border-white/5 text-slate-300 lg:flex">
+		<a href="/" class="px-5 pt-5 pb-4" aria-label="CBMS home">
+			@wordmark(true)
+		</a>
+		<nav class="flex-1 space-y-6 overflow-y-auto px-3 pb-4" aria-label="Main">
+			<div class="space-y-0.5">
+				@sideLink("/projects", "folder", "All projects", p == nil && active == "projects")
+				if p == nil || p.CanManage {
+					@sideLink("/portfolio", "grid", "Portfolio", p == nil && active == "portfolio")
+				}
+			</div>
+			if p != nil {
+				<div>
+					<div class="glass px-3.5 py-3">
+						<p class="text-[11px] font-semibold uppercase tracking-wider text-brand-300">Current project</p>
+						<p class="mt-1 truncate font-semibold text-white">{ p.Name }</p>
+						<p class="mt-0.5 truncate text-xs text-slate-400">{ p.Code } · { p.Location }</p>
+						<span class="mt-2 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-200">{ p.RoleLabel }</span>
+					</div>
+				</div>
+				@sideGroup("") {
+					@sideProjectLink(*p, "", "home", "Overview", active)
+					if p.CanManage {
+						@sideProjectLink(*p, "/dashboard", "dashboard", "Dashboard", active)
+					}
+				}
+				@sideGroup("On site · साइट") {
+					@sideProjectLink(*p, "/attendance", "users", "Attendance · हाज़िरी", active)
+					@sideProjectLink(*p, "/costs", "receipt", "Bills & costs · बिल", active)
+					@sideProjectLink(*p, "/progress", "trend", "Progress · प्रगति", active)
+					@sideProjectLink(*p, "/alerts", "bell", "Alerts · चेतावनी", active)
+					@sideProjectLink(*p, "/labour", "hardhat", "Labour", active)
+				}
+				if p.CanManage {
+					@sideGroup("Money") {
+						@sideProjectLink(*p, "/cost-report", "file", "Cost report", active)
+						@sideProjectLink(*p, "/commitments", "clipboard", "Commitments", active)
+						@sideProjectLink(*p, "/budget", "wallet", "Budget", active)
+						@sideProjectLink(*p, "/vendors", "truck", "Vendors", active)
+					}
+				}
+				@sideGroup("Setup") {
+					@sideProjectLink(*p, "/cost-heads", "layers", "Cost heads", active)
+					@sideProjectLink(*p, "/boq", "list", "BOQ", active)
+					@sideProjectLink(*p, "/areas", "map", "Areas", active)
+					if p.CanManage {
+						@sideProjectLink(*p, "/members", "users", "Team", active)
+						@sideProjectLink(*p, "/audit", "clock", "Audit log", active)
+						@sideProjectLink(*p, "/settings", "sliders", "Settings", active)
+					}
+				}
+			}
+		</nav>
+		<div class="border-t border-white/10 p-3">
+			<div class="flex items-center gap-3 rounded-xl px-2 py-2">
+				<span class="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-xs font-bold text-ink-900">{ initials(v.Name) }</span>
+				<div class="min-w-0 flex-1">
+					<p class="truncate text-sm font-medium text-white" data-testid="viewer-name">{ v.Name }</p>
+					<p class="truncate text-xs text-slate-400">{ v.Email }</p>
+				</div>
+				<form method="post" action="/logout">
+					<button type="submit" class="grid size-9 place-items-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white" aria-label="Log out" title="Log out">
+						@Icon("logout", "size-[18px]")
+					</button>
+				</form>
+			</div>
+		</div>
+	</aside>
+}
+
+templ sideGroup(label string) {
+	<div>
+		if label != "" {
+			<p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{ label }</p>
+		}
+		<ul class="space-y-0.5">
+			{ children... }
+		</ul>
+	</div>
+}
+
+templ sideLink(href, icon, label string, current bool) {
+	<a
+		href={ templ.SafeURL(href) }
+		if current {
+			class="relative flex items-center gap-3 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-brand-400"
+			aria-current="page"
+		} else {
+			class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-300 transition hover:bg-white/5 hover:text-white"
+		}
+	>
+		if current {
+			@Icon(icon, "size-[18px] shrink-0 text-brand-300")
+		} else {
+			@Icon(icon, "size-[18px] shrink-0 text-slate-500")
+		}
+		<span class="truncate">{ label }</span>
+	</a>
+}
+
+templ sideProjectLink(p ProjectItem, path, icon, label, active string) {
+	<li>
+		@sideLink("/projects/"+p.ID+path, icon, label, path == active)
+	</li>
+}
+
 templ ErrorPage(v *Viewer, code int, title, message string) {
 	@Layout(title, v) {
-		<section class="mx-auto max-w-md rounded-lg border border-slate-200 bg-white p-6 text-center shadow-sm">
-			<p class="text-sm font-medium text-slate-500">Error { code }</p>
-			<h1 class="mt-1 text-xl font-semibold">{ title }</h1>
+		<section class="card rise mx-auto mt-10 max-w-md p-8 text-center">
+			<div class="mx-auto grid size-14 place-items-center rounded-2xl bg-amber-50 text-amber-600">
+				@Icon("warning", "size-7")
+			</div>
+			<p class="mt-4 text-sm font-medium text-slate-500">Error { code }</p>
+			<h1 class="mt-1 text-xl font-bold tracking-tight">{ title }</h1>
 			<p class="mt-3 text-slate-600">{ message }</p>
-			<a href="/projects" class="mt-6 inline-block rounded-md bg-slate-900 px-4 py-2 text-white">Back to projects</a>
+			<a href="/projects" class={ btnPrimary + " mt-6 inline-flex items-center gap-2" }>
+				@Icon("back", "size-4")
+				Back to projects
+			</a>
 		</section>
 	}
 }

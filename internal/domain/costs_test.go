@@ -213,6 +213,26 @@ func TestRollUpForecast(t *testing.T) {
 	}
 }
 
+func TestGaugePercent(t *testing.T) {
+	tests := []struct {
+		num, den Paise
+		want     float64
+	}{
+		{1, 3, 33.3},
+		{2, 3, 66.7},
+		{537, 1000, 53.7},
+		{0, 100, 0},
+		{1, 0, 0},   // no budget: an empty gauge
+		{5, 4, 100}, // over 100% fills the gauge, no more
+		{-1, 8, 0},  // a credit never draws backwards
+	}
+	for _, tt := range tests {
+		if got := GaugePercent(tt.num, tt.den); got != tt.want {
+			t.Errorf("GaugePercent(%d, %d) = %v, want %v", tt.num, tt.den, got, tt.want)
+		}
+	}
+}
+
 func TestPercent(t *testing.T) {
 	tests := []struct {
 		num, den Paise

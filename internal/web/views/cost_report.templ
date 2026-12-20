@@ -1,9 +1,7 @@
 package views
 
 templ CostReportPage(v *Viewer, d CostReport) {
-	@Layout("Cost report · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/cost-report")
+	@ProjectLayout("Cost report · "+d.Project.Name, v, d.Project, "/cost-report") {
 		@CostReportSection(d)
 	}
 }
@@ -128,9 +126,7 @@ templ costCells(r CostReportRow) {
 }
 
 templ CostHeadDetailPage(v *Viewer, d CostHeadDetail) {
-	@Layout(d.Head.Code+" · Cost report · "+d.Project.Name, v) {
-		@projectHeader(d.Project)
-		@projectNav(d.Project, "/cost-report")
+	@ProjectLayout(d.Head.Code+" · Cost report · "+d.Project.Name, v, d.Project, "/cost-report") {
 		<section class="mt-6" data-testid="head-detail">
 			<a href={ templ.SafeURL("/projects/" + d.Project.ID + "/cost-report") } class="text-sm underline">← Cost report</a>
 			<h2 class="mt-2 text-lg font-semibold"><span class="text-slate-500">{ d.Head.Code }</span> { d.Head.Name }</h2>

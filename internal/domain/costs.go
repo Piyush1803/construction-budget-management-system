@@ -212,6 +212,17 @@ func TotalForecast(by map[string]Forecast) Forecast {
 	return t
 }
 
+// GaugePercent is num/den in percent, rounded to one decimal and held to
+// 0–100, for drawing a progress gauge. Display geometry only: amounts stay
+// in Paise, and the label beside a gauge comes from Percent.
+func GaugePercent(num, den Paise) float64 {
+	if den <= 0 || num <= 0 {
+		return 0
+	}
+	p, _ := decimal.NewFromInt(int64(num)).Mul(hundred).Div(decimal.NewFromInt(int64(den))).Round(1).Float64()
+	return min(p, 100)
+}
+
 // Percent formats num/den as a percentage with one decimal, "—" when den is 0.
 func Percent(num, den Paise) string {
 	if den == 0 {
